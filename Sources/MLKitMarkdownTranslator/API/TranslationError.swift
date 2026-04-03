@@ -1,0 +1,16 @@
+import Foundation
+
+public enum TranslationErrorCode: String, Error {
+    case invalidOptions
+    case engineFailure
+}
+
+public struct TranslationError: Error, Equatable {
+    public let code: TranslationErrorCode
+    public let description: String
+
+    public init(code: TranslationErrorCode, description: String) {
+        self.code = code
+        self.description = description
+    }
+}

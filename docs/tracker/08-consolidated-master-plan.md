@@ -256,32 +256,32 @@ Phase 0 is now complete. The items below are the formal record of decisions that
 
 ### Repository and package setup
 
-- [ ] Create root `Package.swift` for the pure Swift core only
-- [ ] Create `Sources/MLKitMarkdownTranslator/` and `Tests/MLKitMarkdownTranslatorTests/`
-- [ ] Add `apple/swift-markdown` dependency
-- [ ] Add CI steps for `swift build` and `swift test`
-- [ ] Add lint/format commands to CI or documented scripts
+- [x] Create root `Package.swift` for the pure Swift core only
+- [x] Create `Sources/MLKitMarkdownTranslator/` and `Tests/MLKitMarkdownTranslatorTests/`
+- [x] Add `apple/swift-markdown` dependency
+- [x] Add CI steps for `swift build` and `swift test`
+- [x] Add lint/format commands to CI or documented scripts
 
 ### Adapter and sample setup
 
 - [ ] Create `Example/` Xcode workspace
-- [ ] Add `Podfile` with `pod 'GoogleMLKit/Translate', '8.0.0'`
+- [x] Add `Podfile` with `pod 'GoogleMLKit/Translate', '8.0.0'`
 - [ ] Create adapter target that depends on Pods and the core package
 - [ ] Create sample app target that depends on the adapter and core package
 - [ ] Verify the sample app can call an empty facade end-to-end
 
 ### Module boundaries
 
-- [ ] `API/` contains public types and stable contracts only
-- [ ] `Markdown/` contains preprocessing, tokenization, chunking, fallback, reconstruction
-- [ ] `Model/` contains tokens, chunks, explain models, timing models, result models
-- [ ] `Support/` contains utilities only; no feature logic leakage
-- [ ] ML Kit-specific types remain in `Adapter/`
+- [x] `API/` contains public types and stable contracts only
+- [x] `Markdown/` contains preprocessing, tokenization, chunking, fallback, reconstruction
+- [x] `Model/` contains tokens, chunks, explain models, timing models, result models
+- [x] `Support/` contains utilities only; no feature logic leakage
+- [x] ML Kit-specific types remain in `Adapter/`
 
 ### Exit criteria
 
-- [ ] `swift build` succeeds for the core package
-- [ ] `swift test` succeeds for empty or bootstrap tests
+- [x] `swift build` succeeds for the core package
+- [x] `swift test` succeeds for empty or bootstrap tests
 - [ ] Example workspace builds with Pods installed
 
 ---
@@ -290,24 +290,24 @@ Phase 0 is now complete. The items below are the formal record of decisions that
 
 ### Public API surface
 
-- [ ] Define `MarkdownTranslationOptions` as a Swift struct with validation
-- [ ] Define `TranslationErrorCode` and `TranslationError`
-- [ ] Define `TranslationTimingReport` and `TranslationResult`
-- [ ] Define `ExplainMarkdownResult` and nested explain DTOs
-- [ ] Define `ProcessingMode` (`astTokenStream`, `regexFallback`)
+- [x] Define `MarkdownTranslationOptions` as a Swift struct with validation
+- [x] Define `TranslationErrorCode` and `TranslationError`
+- [x] Define `TranslationTimingReport` and `TranslationResult`
+- [x] Define `ExplainMarkdownResult` and nested explain DTOs
+- [x] Define `ProcessingMode` (`astTokenStream`, `regexFallback`)
 
 ### Core abstraction boundary
 
-- [ ] Define `TranslationEngine` protocol in the core package
+- [x] Define `TranslationEngine` protocol in the core package
 - [ ] Define model management abstraction only if required by the core public API
-- [ ] Keep the orchestrator dependent on protocols, not concrete adapter classes
+- [x] Keep the orchestrator dependent on protocols, not concrete adapter classes
 
 ### API behavior rules
 
-- [ ] `translateMarkdown` returns `TranslationResult` asynchronously
+- [x] `translateMarkdown` returns `TranslationResult` asynchronously
 - [ ] `explainMarkdown` runs without ML Kit and without network access
-- [ ] Source == target short-circuits immediately
-- [ ] Option validation fails early and predictably
+- [x] Source == target short-circuits immediately
+- [x] Option validation fails early and predictably
 
 ### Exit criteria
 

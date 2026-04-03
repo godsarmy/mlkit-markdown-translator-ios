@@ -1,2 +1,8 @@
 # mlkit-markdown-translator-ios
-ios lib to leverage mlkit to translate markdown content while keeping original markdown format
+iOS core package for translating Markdown via ML Kit while preserving structure.
+
+## Planned lint/format workflow
+
+- Format source trees with `swift format --recursive Sources Tests`
+- Run `swiftlint lint` (pending installation in the CI/toolchain)
+- Validate generated markdown fixtures remain stable via `swift test`
