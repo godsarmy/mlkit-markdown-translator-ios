@@ -154,6 +154,59 @@ final class BootstrapTests: XCTestCase {
             XCTFail("Unexpected error: \(error)")
         }
     }
+
+    func testModelOperationsFailDuringInFlightTranslationButRecoverAfterward() async throws {
+        let engine = PausingTranslationEngine()
+        let manager = StubModelManager()
+        let translator = MLKitMarkdownTranslator(engine: engine, modelManager: manager)
+        let options = MarkdownTranslationOptions(
+            sourceLanguage: "en",
+            targetLanguage: "es"
+        )
+
+        let translationTask = Task {
+            try await translator.translateMarkdown("# Hello", options: options)
+        }
+
+        while engine.translateContinuation == nil {
+            await Task.yield()
+        }
+
+        do {
+            try await translator.downloadModel(for: options)
+            XCTFail("Expected downloadModel to throw while translation is running")
+        } catch let error as TranslationError {
+            XCTAssertEqual(error.code, .translationInFlight)
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+
+        do {
+            try await translator.deleteModel(for: options)
+            XCTFail("Expected deleteModel to throw while translation is running")
+        } catch let error as TranslationError {
+            XCTAssertEqual(error.code, .translationInFlight)
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+
+        let translationResult = TranslationResult(
+            translatedText: "# Hello",
+            originalText: "# Hello",
+            mode: .astTokenStream,
+            timing: TranslationTimingReport(processingDuration: 0)
+        )
+        engine.resumeTranslation(with: translationResult)
+
+        let result = try await translationTask.value
+        XCTAssertEqual(result.translatedText, "# Hello")
+
+        try await translator.downloadModel(for: options)
+        XCTAssertEqual(manager.downloadCallCount, 1)
+
+        try await translator.deleteModel(for: options)
+        XCTAssertEqual(manager.deleteCallCount, 1)
+    }
 }
 
 private final class StubTranslationEngine: TranslationEngine {
@@ -192,5 +245,22 @@ private final class PausingTranslationEngine: TranslationEngine {
     func resumeTranslation(with result: TranslationResult) {
         translateContinuation?.resume(returning: result)
         translateContinuation = nil
+    }
+}
+
+private final class StubModelManager: ModelManager {
+    private(set) var downloadCallCount = 0
+    private(set) var deleteCallCount = 0
+
+    func isModelDownloaded(options: MarkdownTranslationOptions) -> Bool {
+        return true
+    }
+
+    func downloadModel(options: MarkdownTranslationOptions) async throws {
+        downloadCallCount += 1
+    }
+
+    func deleteModel(options: MarkdownTranslationOptions) async throws {
+        deleteCallCount += 1
     }
 }

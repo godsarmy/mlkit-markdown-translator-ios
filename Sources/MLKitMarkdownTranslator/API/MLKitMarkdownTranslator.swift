@@ -10,6 +10,7 @@ public actor MLKitMarkdownTranslator {
     }
 
     private var state: State = .open
+    private var inFlightTranslationCount = 0
 
     public init(engine: TranslationEngine, modelManager: ModelManager? = nil) {
         self.engine = engine
@@ -43,6 +44,9 @@ public actor MLKitMarkdownTranslator {
             )
         }
 
+        inFlightTranslationCount += 1
+        defer { inFlightTranslationCount -= 1 }
+
         return try await engine.translate(source: markdown, options: options)
     }
 
@@ -58,6 +62,7 @@ public actor MLKitMarkdownTranslator {
     public func downloadModel(for options: MarkdownTranslationOptions) async throws {
         try ensureOpen()
         try options.validate()
+        try ensureNoTranslationInFlight()
         let manager = try requireModelManager()
         try await manager.downloadModel(options: options)
     }
@@ -65,6 +70,7 @@ public actor MLKitMarkdownTranslator {
     public func deleteModel(for options: MarkdownTranslationOptions) async throws {
         try ensureOpen()
         try options.validate()
+        try ensureNoTranslationInFlight()
         let manager = try requireModelManager()
         try await manager.deleteModel(options: options)
     }
@@ -92,6 +98,15 @@ public actor MLKitMarkdownTranslator {
             throw TranslationError(
                 code: .translatorClosed,
                 description: "Translator has been closed"
+            )
+        }
+    }
+
+    private func ensureNoTranslationInFlight() throws {
+        guard inFlightTranslationCount == 0 else {
+            throw TranslationError(
+                code: .translationInFlight,
+                description: "Model download/delete cannot run while translation is in progress"
             )
         }
     }

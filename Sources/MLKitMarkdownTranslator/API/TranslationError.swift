@@ -7,6 +7,7 @@ public enum TranslationErrorCode: String, Error {
     case modelUnavailable
     case engineFailure
     case translatorClosed
+    case translationInFlight
 }
 
 public struct TranslationError: Error, Equatable {
