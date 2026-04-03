@@ -15,7 +15,7 @@
 - [x] Headings/list prefixes/blockquote markers remain structural while visible text stays translatable
 - [x] Links keep label text translatable while protecting destination/title payloads
 - [ ] Inline code, fenced code, HTML blocks, and autolinks stay protected
-- [ ] Fallback path to regex protection pipeline when AST-first processing is unsafe
+- [x] Fallback path to regex protection pipeline when AST-first processing is unsafe
 
 ## Chunk translation flow
 
@@ -30,7 +30,7 @@
 
 ## Explain output
 
-- [ ] Return processing mode (AST or regex fallback)
+- [x] Return processing mode (AST or regex fallback)
 - [ ] Return token/chunk/protected counts
 - [ ] Return prepared markdown and diagnostics payload
 - [ ] Ensure explain output is derived from the same preparation logic as real translation

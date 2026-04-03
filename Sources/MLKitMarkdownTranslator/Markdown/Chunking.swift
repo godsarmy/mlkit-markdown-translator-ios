@@ -244,9 +244,25 @@ public struct MarkdownPreparation {
     public let chunks: [TranslationChunk]
     public let protectedSegments: [ExplainProtectedSegment]
     public let markerCollisionDetected: Bool
+    public let processingMode: ProcessingMode
+    public let fallbackPlaceholders: [RegexFallbackProtection.Placeholder]
 
-    public static func prepare(markdown: String, options: MarkdownTranslationOptions) -> MarkdownPreparation {
+    public static func prepare(markdown: String, options: MarkdownTranslationOptions, forceRegexFallback: Bool = false) -> MarkdownPreparation {
         let normalized = MarkdownPreprocessor.normalizeLineEndings(markdown)
+
+        if forceRegexFallback {
+            let fallback = RegexFallbackProtection.protect(markdown: normalized)
+            return MarkdownPreparation(
+                preparedMarkdown: fallback.processedMarkdown,
+                tokens: [],
+                chunks: [],
+                protectedSegments: fallback.protectedSegments,
+                markerCollisionDetected: false,
+                processingMode: .regexFallback,
+                fallbackPlaceholders: fallback.placeholders
+            )
+        }
+
         let tokenizer = MarkdownTokenizer()
         let tokens = tokenizer.tokenize(normalized)
         let chunkResult = ChunkingEngine.chunk(tokens: tokens, options: options)
@@ -265,7 +281,9 @@ public struct MarkdownPreparation {
             tokens: tokens,
             chunks: chunkResult.chunks,
             protectedSegments: protectedSegments,
-            markerCollisionDetected: chunkResult.markerCollisionDetected
+            markerCollisionDetected: chunkResult.markerCollisionDetected,
+            processingMode: .astTokenStream,
+            fallbackPlaceholders: []
         )
     }
 }

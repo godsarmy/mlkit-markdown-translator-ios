@@ -113,6 +113,7 @@ final class ChunkingTests: XCTestCase {
         XCTAssertEqual(explanation.tokens.count, preparation.tokens.count)
         XCTAssertEqual(explanation.chunks.count, preparation.chunks.count)
         XCTAssertEqual(explanation.protectedSegments.count, preparation.protectedSegments.count)
+        XCTAssertEqual(explanation.mode, preparation.processingMode)
     }
 
     private func makeToken(_ id: String, text: String) -> Token {

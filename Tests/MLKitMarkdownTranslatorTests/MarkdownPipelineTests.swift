@@ -82,4 +82,71 @@ final class MarkdownPipelineTests: XCTestCase {
         let translated = MarkdownReconstructor.reconstruct(tokens: tokens, translations: [headingToken.id: "Titulo"])
         XCTAssertTrue(translated.contains("Titulo"))
     }
+
+    func testRegexFallbackProtectsAndRestoresFencedCode() {
+        let markdown = "```swift\nlet x = 1\n```"
+        let result = RegexFallbackProtection.protect(markdown: markdown)
+
+        XCTAssertEqual(result.placeholders.count, 1)
+        XCTAssertEqual(result.protectedSegments.first?.text, markdown)
+        XCTAssertFalse(result.processedMarkdown.contains("let x = 1"))
+
+        let restored = RegexFallbackProtection.restore(processedMarkdown: result.processedMarkdown, placeholders: result.placeholders)
+        XCTAssertEqual(restored, markdown)
+    }
+
+    func testRegexFallbackProtectsInlineCodeAndAutolinks() {
+        let markdown = "Use `code` with <https://example.com>"
+        let result = RegexFallbackProtection.protect(markdown: markdown)
+
+        XCTAssertEqual(result.placeholders.count, 2)
+        XCTAssertTrue(result.placeholders.contains(where: { $0.reason.contains("inline code") }))
+        XCTAssertTrue(result.placeholders.contains(where: { $0.reason.contains("autolink") }))
+        XCTAssertFalse(result.processedMarkdown.contains("https://example.com"))
+        XCTAssertFalse(result.processedMarkdown.contains("`code`"))
+        XCTAssertTrue(result.processedMarkdown.contains("Use"))
+    }
+
+    func testRegexFallbackKeepsLinkLabelWhileProtectingDestination() {
+        let markdown = "[Click here](https://example.com)"
+        let result = RegexFallbackProtection.protect(markdown: markdown)
+
+        XCTAssertTrue(result.processedMarkdown.contains("[Click here]("))
+        XCTAssertFalse(result.processedMarkdown.contains("https://example.com"))
+        XCTAssertEqual(result.protectedSegments.first?.reason, "Regex fallback link destination")
+        let restored = RegexFallbackProtection.restore(processedMarkdown: result.processedMarkdown, placeholders: result.placeholders)
+        XCTAssertEqual(restored, markdown)
+    }
+
+    func testRegexFallbackProtectsTableSyntaxLines() {
+        let markdown = "| Header |\n|--------|\n| Value |"
+        let result = RegexFallbackProtection.protect(markdown: markdown)
+
+        XCTAssertEqual(result.placeholders.count, 3)
+        XCTAssertTrue(result.placeholders.allSatisfy { $0.reason.contains("table") })
+        let restored = RegexFallbackProtection.restore(processedMarkdown: result.processedMarkdown, placeholders: result.placeholders)
+        XCTAssertEqual(restored, markdown)
+    }
+
+    func testRegexFallbackPlaceholderIDsAreDeterministic() {
+        let markdown = "`first` text `second`"
+        let result = RegexFallbackProtection.protect(markdown: markdown)
+
+        let ids = result.placeholders.map { $0.id }
+        XCTAssertEqual(ids, ["F1", "F2"])
+        let uniquePlaceholders = Set(result.placeholders.map { $0.placeholder })
+        XCTAssertEqual(uniquePlaceholders.count, result.placeholders.count)
+    }
+
+    func testExplainReportsRegexFallbackMode() {
+        let markdown = "`code` <https://example.com>"
+        let options = MarkdownTranslationOptions(sourceLanguage: "en", targetLanguage: "es")
+        let explanation = MarkdownExplainer.explain(markdown: markdown, options: options, forceRegexFallback: true)
+
+        XCTAssertEqual(explanation.mode, .regexFallback)
+        XCTAssertEqual(explanation.timing?.processingMode, .regexFallback)
+        XCTAssertTrue(explanation.tokens.isEmpty)
+        XCTAssertTrue(explanation.chunks.isEmpty)
+        XCTAssertEqual(explanation.protectedSegments.count, explanation.mode == .regexFallback ? 2 : 0)
+    }
 }

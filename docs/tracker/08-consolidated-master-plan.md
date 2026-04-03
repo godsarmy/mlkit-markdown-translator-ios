@@ -394,23 +394,23 @@ Phase 0 is now complete. The items below are the formal record of decisions that
 
 ### Protection pipeline
 
-- [ ] Protect fenced code blocks
+- [x] Protect fenced code blocks
 - [ ] Protect indented code blocks if parity requires it
-- [ ] Protect inline code
-- [ ] Protect autolinks
-- [ ] Protect link destinations and other fragile markdown payloads
-- [ ] Protect table syntax when AST-safe processing is not available
+- [x] Protect inline code
+- [x] Protect autolinks
+- [x] Protect link destinations and other fragile markdown payloads
+- [x] Protect table syntax when AST-safe processing is not available
 
 ### Restoration
 
-- [ ] Restore protected placeholders after translation
-- [ ] Preserve surrounding whitespace and structure
-- [ ] Make placeholder generation collision-resistant
+- [x] Restore protected placeholders after translation
+- [x] Preserve surrounding whitespace and structure
+- [x] Make placeholder generation collision-resistant
 
 ### Fallback orchestration
 
-- [ ] Use fallback when AST-first processing cannot produce a safe token stream
-- [ ] Make fallback mode visible through diagnostics and timing output
+- [x] Use fallback when AST-first processing cannot produce a safe token stream
+- [x] Make fallback mode visible through diagnostics and timing output
 
 ### Exit criteria
 

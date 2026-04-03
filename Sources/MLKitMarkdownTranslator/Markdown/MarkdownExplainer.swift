@@ -1,8 +1,8 @@
 import Foundation
 
 public struct MarkdownExplainer {
-    public static func explain(markdown: String, options: MarkdownTranslationOptions) -> ExplainMarkdownResult {
-        let preparation = MarkdownPreparation.prepare(markdown: markdown, options: options)
+    public static func explain(markdown: String, options: MarkdownTranslationOptions, forceRegexFallback: Bool = false) -> ExplainMarkdownResult {
+        let preparation = MarkdownPreparation.prepare(markdown: markdown, options: options, forceRegexFallback: forceRegexFallback)
         let tokens = preparation.tokens.map { token in
             ExplainToken(
                 id: token.id.rawValue,
@@ -20,15 +20,15 @@ public struct MarkdownExplainer {
 
         let timing = TranslationTimingReport(
             processingDuration: 0,
-            processingMode: .astTokenStream,
-            chunkCount: preparation.chunks.count,
-            recoveryCount: preparation.markerCollisionDetected ? 1 : 0,
-            parseFailureCount: preparation.markerCollisionDetected ? 1 : 0
+            processingMode: preparation.processingMode,
+            chunkCount: preparation.processingMode == .astTokenStream ? preparation.chunks.count : nil,
+            recoveryCount: preparation.processingMode == .astTokenStream && preparation.markerCollisionDetected ? 1 : nil,
+            parseFailureCount: preparation.processingMode == .astTokenStream && preparation.markerCollisionDetected ? 1 : nil
         )
 
         return ExplainMarkdownResult(
             preparedMarkdown: preparation.preparedMarkdown,
-            mode: .astTokenStream,
+            mode: preparation.processingMode,
             timing: timing,
             tokens: tokens,
             chunks: chunks,
