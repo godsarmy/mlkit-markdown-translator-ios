@@ -6,6 +6,7 @@ public enum TranslationErrorCode: String, Error {
     case modelNotDownloaded
     case modelUnavailable
     case engineFailure
+    case translatorClosed
 }
 
 public struct TranslationError: Error, Equatable {

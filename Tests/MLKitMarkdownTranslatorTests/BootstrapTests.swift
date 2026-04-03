@@ -69,6 +69,74 @@ final class BootstrapTests: XCTestCase {
         XCTAssertFalse(result.chunks.isEmpty)
     }
 
+    func testOperationsFailAfterClose() async throws {
+        let stub = StubTranslationEngine()
+        let translator = MLKitMarkdownTranslator(engine: stub)
+        let options = MarkdownTranslationOptions(
+            sourceLanguage: "en",
+            targetLanguage: "es"
+        )
+
+        await translator.close()
+
+        do {
+            _ = try await translator.translateMarkdown("# Hello", options: options)
+            XCTFail("Expected translateMarkdown to fail when closed")
+        } catch let error as TranslationError {
+            XCTAssertEqual(error.code, .translatorClosed)
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+
+        do {
+            _ = try await translator.explainMarkdown("# Hello", options: options)
+            XCTFail("Expected explainMarkdown to fail when closed")
+        } catch let error as TranslationError {
+            XCTAssertEqual(error.code, .translatorClosed)
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+    }
+
+    func testCloseDuringTranslationCompletesAndFutureCallsFail() async throws {
+        let engine = PausingTranslationEngine()
+        let translator = MLKitMarkdownTranslator(engine: engine)
+        let options = MarkdownTranslationOptions(
+            sourceLanguage: "en",
+            targetLanguage: "es"
+        )
+
+        let translationTask = Task {
+            try await translator.translateMarkdown("# Hello", options: options)
+        }
+
+        while engine.translateContinuation == nil {
+            await Task.yield()
+        }
+
+        await translator.close()
+
+        let translationResult = TranslationResult(
+            translatedText: "# Hello",
+            originalText: "# Hello",
+            mode: .astTokenStream,
+            timing: TranslationTimingReport(processingDuration: 0)
+        )
+        engine.resumeTranslation(with: translationResult)
+
+        let result = try await translationTask.value
+        XCTAssertEqual(result.translatedText, "# Hello")
+
+        do {
+            _ = try await translator.translateMarkdown("# Hello", options: options)
+            XCTFail("Expected translateMarkdown to fail after close")
+        } catch let error as TranslationError {
+            XCTAssertEqual(error.code, .translatorClosed)
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+    }
+
     func testModelDownloadFailsWithoutManager() async throws {
         let stub = StubTranslationEngine()
         let translator = MLKitMarkdownTranslator(engine: stub)
@@ -105,5 +173,24 @@ private final class StubTranslationEngine: TranslationEngine {
     func explain(source: String, options: MarkdownTranslationOptions) async throws -> ExplainMarkdownResult {
         explainCalled = true
         return ExplainMarkdownResult(preparedMarkdown: source, mode: .astTokenStream)
+    }
+}
+
+private final class PausingTranslationEngine: TranslationEngine {
+    private(set) var translateContinuation: CheckedContinuation<TranslationResult, Error>?
+
+    func translate(source: String, options: MarkdownTranslationOptions) async throws -> TranslationResult {
+        return try await withCheckedThrowingContinuation { continuation in
+            translateContinuation = continuation
+        }
+    }
+
+    func explain(source: String, options: MarkdownTranslationOptions) async throws -> ExplainMarkdownResult {
+        return ExplainMarkdownResult(preparedMarkdown: source, mode: .astTokenStream)
+    }
+
+    func resumeTranslation(with result: TranslationResult) {
+        translateContinuation?.resume(returning: result)
+        translateContinuation = nil
     }
 }

@@ -446,7 +446,7 @@ Phase 0 is now complete. The items below are the formal record of decisions that
 ### Concurrency and lifecycle
 
 - [ ] Serialize translator cache access with an `actor` or equivalent
-- [ ] Define behavior when `close()` races with in-flight translation
+- [x] Define behavior when `close()` races with in-flight translation
 - [ ] Define behavior when model delete/download races with translation
 - [ ] Add cleanup/eviction strategy for memory-heavy translator instances
 
