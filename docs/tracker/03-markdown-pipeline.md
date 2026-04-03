@@ -19,13 +19,13 @@
 
 ## Chunk translation flow
 
-- [ ] Chunk only translatable tokens
-- [ ] Respect `maxCharsPerChunk`
-- [ ] Marker format parity (`MLMD_TOKEN_<id>` + configurable marker)
-- [ ] Split on explicit line boundaries when required by parity behavior
-- [ ] Guard against marker collisions with user content
-- [ ] Parse translated chunks back to token map
-- [ ] Per-token recovery if marker corruption/reordering occurs
+- [x] Chunk only translatable tokens
+- [x] Respect `maxCharsPerChunk`
+- [x] Marker format parity (`MLMD_TOKEN_<id>` + configurable marker)
+- [x] Split on explicit line boundaries when required by parity behavior
+- [x] Guard against marker collisions with user content
+- [x] Parse translated chunks back to token map
+- [x] Per-token recovery if marker corruption/reordering occurs
 - [ ] Preserve edge whitespace around protected segments
 
 ## Explain output

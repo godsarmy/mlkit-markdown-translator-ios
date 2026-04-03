@@ -21,9 +21,23 @@ public struct TranslationResult: Equatable {
 
 public struct TranslationTimingReport: Equatable {
     public let processingDuration: TimeInterval
+    public let processingMode: ProcessingMode?
+    public let chunkCount: Int?
+    public let recoveryCount: Int?
+    public let parseFailureCount: Int?
 
-    public init(processingDuration: TimeInterval) {
+    public init(
+        processingDuration: TimeInterval,
+        processingMode: ProcessingMode? = nil,
+        chunkCount: Int? = nil,
+        recoveryCount: Int? = nil,
+        parseFailureCount: Int? = nil
+    ) {
         self.processingDuration = processingDuration
+        self.processingMode = processingMode
+        self.chunkCount = chunkCount
+        self.recoveryCount = recoveryCount
+        self.parseFailureCount = parseFailureCount
     }
 }
 

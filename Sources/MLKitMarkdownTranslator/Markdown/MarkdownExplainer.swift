@@ -2,54 +2,48 @@ import Foundation
 
 public struct MarkdownExplainer {
     public static func explain(markdown: String, options: MarkdownTranslationOptions) -> ExplainMarkdownResult {
-        let normalizedMarkdown = markdown.trimmingCharacters(in: .whitespacesAndNewlines)
-        let tokens = extractTokens(from: normalizedMarkdown)
-        let chunks = buildChunks(from: tokens, fallbackText: normalizedMarkdown, options: options)
-        let protectedSegments = extractProtectedSegments(from: normalizedMarkdown)
+        let preparation = MarkdownPreparation.prepare(markdown: markdown, options: options)
+        let tokens = preparation.tokens.map { token in
+            ExplainToken(
+                id: token.id.rawValue,
+                text: token.text,
+                type: explainTokenType(from: token.kind)
+            )
+        }
+        let chunks = preparation.chunks.map { chunk in
+            ExplainChunk(
+                id: chunk.id,
+                tokenIDs: chunk.tokenIDs.map { $0.rawValue },
+                text: chunk.payload
+            )
+        }
+
+        let timing = TranslationTimingReport(
+            processingDuration: 0,
+            processingMode: .astTokenStream,
+            chunkCount: preparation.chunks.count,
+            recoveryCount: preparation.markerCollisionDetected ? 1 : 0,
+            parseFailureCount: preparation.markerCollisionDetected ? 1 : 0
+        )
 
         return ExplainMarkdownResult(
-            preparedMarkdown: normalizedMarkdown,
+            preparedMarkdown: preparation.preparedMarkdown,
             mode: .astTokenStream,
-            timing: TranslationTimingReport(processingDuration: 0),
+            timing: timing,
             tokens: tokens,
             chunks: chunks,
-            protectedSegments: protectedSegments
+            protectedSegments: preparation.protectedSegments
         )
     }
 
-    private static func extractTokens(from markdown: String) -> [ExplainToken] {
-        guard !markdown.isEmpty else {
-            return [ExplainToken(id: "T1", text: "", type: .structural)]
+    private static func explainTokenType(from kind: TokenKind) -> ExplainTokenType {
+        switch kind {
+        case .translatable:
+            return .translatable
+        case .protected:
+            return .protected
+        case .structural:
+            return .structural
         }
-
-        let words = markdown
-            .split { $0.isWhitespace || $0.isNewline }
-            .map(String.init)
-
-        guard !words.isEmpty else {
-            return [ExplainToken(id: "T1", text: markdown, type: .structural)]
-        }
-
-        return words.enumerated().map { index, word in
-            ExplainToken(id: "T\(index + 1)", text: word, type: .translatable)
-        }
-    }
-
-    private static func buildChunks(from tokens: [ExplainToken], fallbackText: String, options: MarkdownTranslationOptions) -> [ExplainChunk] {
-        _ = options
-        guard !tokens.isEmpty else {
-            return [ExplainChunk(id: "C1", tokenIDs: [], text: fallbackText)]
-        }
-
-        let tokenIDs = tokens.map { $0.id }
-        let chunkText = tokens.map { $0.text }.joined(separator: " ")
-        let chunkID = "C1"
-
-        return [ExplainChunk(id: chunkID, tokenIDs: tokenIDs, text: chunkText)]
-    }
-
-    private static func extractProtectedSegments(from markdown: String) -> [ExplainProtectedSegment] {
-        // Placeholder logic: no protected segments yet
-        return []
     }
 }

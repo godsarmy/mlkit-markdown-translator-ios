@@ -359,34 +359,34 @@ Phase 0 is now complete. The items below are the formal record of decisions that
 
 ### Chunk creation
 
-- [ ] Chunk only translatable tokens
-- [ ] Respect `maxCharsPerChunk`
-- [ ] Split on explicit line boundaries when required by parity behavior
-- [ ] Use deterministic marker format with configurable marker wrapper
-- [ ] Guard against marker collisions with user content
+- [x] Chunk only translatable tokens
+- [x] Respect `maxCharsPerChunk`
+- [x] Split on explicit line boundaries when required by parity behavior
+- [x] Use deterministic marker format with configurable marker wrapper
+- [x] Guard against marker collisions with user content
 
 ### Chunk parse rules
 
-- [ ] Parse translated chunk output back into token translations
+- [x] Parse translated chunk output back into token translations
 - [ ] Preserve edge whitespace when configured
-- [ ] Detect malformed, stripped, reordered, or duplicated markers
+- [x] Detect malformed, stripped, reordered, or duplicated markers
 
 ### Recovery path
 
-- [ ] Fall back to per-token translation when chunk parsing is unsafe
-- [ ] Record recovery counts in timing/diagnostic output
-- [ ] Keep failure handling deterministic and testable
+- [x] Fall back to per-token translation when chunk parsing is unsafe
+- [x] Record recovery counts in timing/diagnostic output
+- [x] Keep failure handling deterministic and testable
 
 ### Explain output
 
-- [ ] Include prepared markdown, token list, chunk list, protected segments, and mode
-- [ ] Ensure explain results are derived from the same logic as real translation prep
+- [x] Include prepared markdown, token list, chunk list, protected segments, and mode
+- [x] Ensure explain results are derived from the same logic as real translation prep
 
 ### Exit criteria
 
-- [ ] Marker parse success cases pass
-- [ ] Marker corruption and reorder tests pass
-- [ ] Recovery path is covered by tests and reflected in diagnostics
+- [x] Marker parse success cases pass
+- [x] Marker corruption and reorder tests pass
+- [x] Recovery path is covered by tests and reflected in diagnostics
 
 ---
 
