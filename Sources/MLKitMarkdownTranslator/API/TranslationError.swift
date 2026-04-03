@@ -2,6 +2,9 @@ import Foundation
 
 public enum TranslationErrorCode: String, Error {
     case invalidOptions
+    case invalidLanguage
+    case modelNotDownloaded
+    case modelUnavailable
     case engineFailure
 }
 

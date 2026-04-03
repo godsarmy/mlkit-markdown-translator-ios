@@ -32,5 +32,19 @@ public struct MarkdownTranslationOptions: Equatable {
                 description: "tokenMarkerWrapper cannot be empty"
             )
         }
+
+        if sourceLanguage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            throw TranslationError(
+                code: .invalidLanguage,
+                description: "sourceLanguage must be provided"
+            )
+        }
+
+        if targetLanguage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            throw TranslationError(
+                code: .invalidLanguage,
+                description: "targetLanguage must be provided"
+            )
+        }
     }
 }

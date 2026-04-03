@@ -299,19 +299,19 @@ Phase 0 is now complete. The items below are the formal record of decisions that
 ### Core abstraction boundary
 
 - [x] Define `TranslationEngine` protocol in the core package
-- [ ] Define model management abstraction only if required by the core public API
+- [x] Define model management abstraction only if required by the core public API
 - [x] Keep the orchestrator dependent on protocols, not concrete adapter classes
 
 ### API behavior rules
 
 - [x] `translateMarkdown` returns `TranslationResult` asynchronously
-- [ ] `explainMarkdown` runs without ML Kit and without network access
+- [x] `explainMarkdown` runs without ML Kit and without network access
 - [x] Source == target short-circuits immediately
 - [x] Option validation fails early and predictably
 
 ### Exit criteria
 
-- [ ] Core package compiles with public types only
+- [x] Core package compiles with public types only
 - [ ] API review completed before deeper implementation begins
 
 ---
