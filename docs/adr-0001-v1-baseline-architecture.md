@@ -34,7 +34,8 @@ For v1, the project will use the following baseline decisions:
 
 3. **Platform baseline**
    - Minimum deployment target: iOS 15.5.
-   - Local/CI baseline: Xcode 15.4.
+   - Apple toolchain compatibility baseline: Xcode 15.4.
+   - Current Linux/device validation path uses `xtool`; `xcodebuild` validation is deferred until a Mac device is available.
 
 4. **Parity scope**
    - Must-match:
@@ -64,7 +65,8 @@ For v1, the project will use the following baseline decisions:
      - `swift build`
      - `swift test`
      - `pod install` in `Example/`
-     - `xcodebuild -workspace Example.xcworkspace -scheme ExampleApp -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 15' build`
+     - `xtool dev` for current Linux-to-device validation
+     - `xcodebuild`-based validation is deferred until a Mac device is available
    - Model download policy:
      - user-triggered only
      - Wi-Fi preferred by default

@@ -89,7 +89,7 @@ All items below must be checked before Phase 1 begins.
 
 ### Tooling and operational constraints
 
-- [x] Xcode baseline is selected
+- [x] Apple toolchain baseline is selected for future Mac validation and current xtool compatibility
 - [x] CI baseline commands are selected (`swift build`, `swift test`, sample build path)
 - [x] Model download defaults are selected (`ModelDownloadConditions`, Wi-Fi preference, user-triggered flow)
 - [x] Smoke-test language pair is selected for early validation
@@ -142,12 +142,13 @@ These are the Phase 0 decisions that were approved for implementation.
 
 ### Tooling and validation defaults
 
-- **Xcode baseline**: Xcode 15.4
+- **Apple toolchain baseline**: Xcode 15.4 for future Mac validation; current Linux/device workflow uses `xtool`
 - **CI baseline commands**:
   - `swift build`
   - `swift test`
   - `pod install` in `Example/`
-  - `xcodebuild -workspace Example.xcworkspace -scheme ExampleApp -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 15' build`
+  - `xtool dev` for current device-build/install validation on Linux
+  - `xcodebuild` validation is deferred until a Mac device is available
 - **Model download policy**: user-triggered only, Wi-Fi preferred by default, no implicit download during translate, deterministic `modelNotDownloaded` failure path
 - **Mandatory early smoke-test pair**: English → Spanish (`en` → `es`)
 
@@ -241,7 +242,7 @@ Phase 0 is now complete. The items below are the formal record of decisions that
 ### Operational constraints
 
 - [x] Lock iOS minimum to 15.5
-- [x] Lock Xcode baseline for CI and local development
+- [x] Lock Apple toolchain baseline for future Mac validation and current xtool compatibility
 - [x] Lock model download policy defaults (`ModelDownloadConditions`, Wi-Fi preference, user-triggered download)
 
 ### Exit criteria
