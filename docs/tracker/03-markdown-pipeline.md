@@ -2,18 +2,18 @@
 
 ## Token model
 
-- [ ] Implement token types: translatable/protected/structural
-- [ ] Implement stable token IDs (`T1`, `T2`, ...)
-- [ ] Implement reconstruct + reconstructWithTranslations
-- [ ] Guarantee deterministic token ordering and round-trip reconstruction
+- [x] Implement token types: translatable/protected/structural
+- [x] Implement stable token IDs (`T1`, `T2`, ...)
+- [x] Implement reconstruct + reconstructWithTranslations
+- [x] Guarantee deterministic token ordering and round-trip reconstruction
 
 ## Preparation flow
 
-- [ ] Preprocess line endings/custom tags/options
+- [x] Preprocess line endings/custom tags/options
 - [ ] AST parser integration (`swift-markdown`)
-- [ ] Classification parity with approved rules from `08`
-- [ ] Headings/list prefixes/blockquote markers remain structural while visible text stays translatable
-- [ ] Links keep label text translatable while protecting destination/title payloads
+- [x] Classification parity with approved rules from `08`
+- [x] Headings/list prefixes/blockquote markers remain structural while visible text stays translatable
+- [x] Links keep label text translatable while protecting destination/title payloads
 - [ ] Inline code, fenced code, HTML blocks, and autolinks stay protected
 - [ ] Fallback path to regex protection pipeline when AST-first processing is unsafe
 

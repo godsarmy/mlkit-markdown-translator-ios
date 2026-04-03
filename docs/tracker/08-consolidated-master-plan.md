@@ -320,33 +320,33 @@ Phase 0 is now complete. The items below are the formal record of decisions that
 
 ### Preprocessing
 
-- [ ] Normalize line endings (`CRLF` → `LF`)
+- [x] Normalize line endings (`CRLF` → `LF`)
 - [ ] Normalize custom `<block>` tags only if parity requires it
 - [ ] Make preprocessing behavior option-driven and testable
 
 ### Token model
 
-- [ ] Define token types: `translatable`, `protected`, `structural`
-- [ ] Define stable token IDs (`T1`, `T2`, ...)
-- [ ] Track original text and reconstruction order
+- [x] Define token types: `translatable`, `protected`, `structural`
+- [x] Define stable token IDs (`T1`, `T2`, ...)
+- [x] Track original text and reconstruction order
 - [ ] Track enough metadata for line-boundary-aware chunking
 
 ### Classification rules
 
-- [ ] Headings: marker structural, heading text translatable
-- [ ] Lists: prefix structural, item text translatable
-- [ ] Blockquotes: `>` prefix structural, quoted text translatable
-- [ ] Inline code and fenced code blocks protected
+- [x] Headings: marker structural, heading text translatable
+- [x] Lists: prefix structural, item text translatable
+- [x] Blockquotes: `>` prefix structural, quoted text translatable
+- [x] Inline code and fenced code blocks protected
 - [ ] HTML blocks and raw payloads protected
-- [ ] Links: label translatable, URL/title protected
+- [x] Links: label translatable, URL/title protected
 - [ ] Autolinks protected
 - [ ] Tables: preserve syntax; validate whether cell text can safely remain translatable under `swift-markdown`
 
 ### Reconstruction
 
-- [ ] Implement source round-trip reconstruction with no translations applied
-- [ ] Implement reconstruction with translated token map
-- [ ] Guarantee original token ordering is preserved
+- [x] Implement source round-trip reconstruction with no translations applied
+- [x] Implement reconstruction with translated token map
+- [x] Guarantee original token ordering is preserved
 
 ### Exit criteria
 
