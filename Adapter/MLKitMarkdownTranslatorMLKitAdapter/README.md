@@ -1,12 +1,6 @@
-# MLKit Adapter
+# MLKitMarkdownTranslatorMLKitAdapter
 
-This directory is reserved for the ML Kit adapter target that wraps the `MLKitMarkdownTranslator` core package.
+## Linux stub status
 
-Keep all ML Kit imports and lifecycle touches (model download/delete, error mapping, adapter serialization) inside this folder so the core package remains ML Kit-free.
-
-## Phase 6 adapter responsibilities
-
-- Normalize BCP-47 tags (e.g., `TranslateLanguage.fromLanguageTag`) before requesting translators.
-- Download/delete models through the adapter-managed `ModelManager` and honor configured download conditions.
-- Map ML Kit errors into the core stable error model (`TranslationErrorCode`) and surface diagnostics.
-- Serialize access to ML Kit translators so only one translation task per language pair runs at a time.
+- This SwiftPM package hosts a Linux-safe scaffold that wires the core translator through an adapter boundary.
+- A Pod-backed ML Kit implementation will replace the stub once CocoaPods integration is configured inside the macOS workspace.

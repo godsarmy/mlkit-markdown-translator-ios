@@ -6,9 +6,11 @@
 - [x] Create root `Package.swift` for the pure Swift core package
 - [x] Create `Sources/MLKitMarkdownTranslator/` and `Tests/MLKitMarkdownTranslatorTests/`
 - [ ] Create `Example/` app workspace
+  - Linux progress: `Example/ExampleApp` scaffolded with `xtool new` and builds via `xtool dev run`; the app now routes through the adapter module boundary and keeps the core package free of ML Kit imports. Xcode `.xcworkspace` generation is deferred to a Mac/Xcode environment.
 - [x] Add `Example/Podfile` with `pod 'GoogleMLKit/Translate', '8.0.0'`
 - [ ] Create adapter target that depends on Pods and the core package
-- [ ] Wire sample app to the local core package and adapter target
+  - Linux progress: standalone SwiftPM adapter package is created at `Adapter/MLKitMarkdownTranslatorMLKitAdapter` and depends on the core package; Pod-backed ML Kit linkage is pending Mac/Xcode workspace integration.
+- [x] Wire sample app to the local core package and adapter target
 
 ## Architecture setup
 
@@ -23,4 +25,4 @@
 - [x] `swift build` succeeds for the core package
 - [x] `swift test` succeeds for bootstrap tests
 - [ ] Sample workspace builds with Pods installed
-- [ ] Empty translator facade is callable from the sample through the adapter boundary
+- [x] Empty translator facade is callable from the sample through the adapter boundary

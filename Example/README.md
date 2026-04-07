@@ -2,6 +2,15 @@
 
 This folder will host the sample app that demonstrates how to wire the adapter and the core package inside an Xcode workspace.
 
+## Linux-first scaffold status
+
+- `ExampleApp/` is scaffolded via `xtool` for Linux development.
+- The app now links to the adapter package boundary and acquires a translator from `MLKitMarkdownTranslatorAdapterFactory` so ML Kit dependencies stay isolated.
+- Build/run path on Linux:
+  - `cd Example/ExampleApp`
+  - `xtool dev run --all`
+- A traditional Xcode `.xcworkspace` is still required later on Mac to complete CocoaPods workspace parity.
+
 ## Intended integration flow
 
 1. Install the Cocoapods dependencies (`pod install`) to bring in `GoogleMLKit/Translate`.
