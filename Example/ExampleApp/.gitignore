@@ -8,3 +8,16 @@ DerivedData/
 .netrc
 
 /xtool
+
+# Xcode user-specific files
+*.xcuserstate
+*.xccheckout
+*.xcscmblueprint
+
+# Build and archive artifacts
+*.ipa
+*.dSYM
+*.dSYM.zip
+
+# SwiftPM local state
+.swiftpm/xcode/xcuserdata/
