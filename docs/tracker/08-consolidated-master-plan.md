@@ -462,7 +462,7 @@ Phase 0 is now complete. The items below are the formal record of decisions that
 
 ### Main translator facade
 
-- [ ] Compose preprocessing, tokenization, chunking, adapter translation, and reconstruction
+- [x] Compose preprocessing, tokenization, chunking, adapter translation, and reconstruction
 - [ ] Return timing breakdown for preparation, translation, restoration, and total time
 - [ ] Expose explain path without requiring ML Kit
 - [ ] Expose cleanup path for cached resources
@@ -470,7 +470,7 @@ Phase 0 is now complete. The items below are the formal record of decisions that
 ### Behavioral guarantees
 
 - [ ] AST-first path and regex fallback path both return the same result shape
-- [ ] Recovery path increments diagnostics consistently
+- [x] Recovery path increments diagnostics consistently
 - [ ] Structural markdown is preserved across headings, lists, blockquotes, code, links, and tables
 - [ ] Failure modes are actionable and stable
 

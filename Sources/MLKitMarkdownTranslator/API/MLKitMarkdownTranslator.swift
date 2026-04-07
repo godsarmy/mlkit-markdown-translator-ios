@@ -23,7 +23,8 @@ public actor MLKitMarkdownTranslator {
 
     public func translateMarkdown(
         _ markdown: String,
-        options: MarkdownTranslationOptions = .init(sourceLanguage: "en", targetLanguage: "es")
+        options: MarkdownTranslationOptions = .init(sourceLanguage: "en", targetLanguage: "es"),
+        forceRegexFallback: Bool = false
     ) async throws -> TranslationResult {
         try ensureOpen()
         try options.validate()
@@ -47,7 +48,79 @@ public actor MLKitMarkdownTranslator {
         inFlightTranslationCount += 1
         defer { inFlightTranslationCount -= 1 }
 
-        return try await engine.translate(source: markdown, options: options)
+        let start = Date()
+        let preparation = MarkdownPreparation.prepare(
+            markdown: markdown,
+            options: options,
+            forceRegexFallback: forceRegexFallback
+        )
+
+        switch preparation.processingMode {
+        case .regexFallback:
+            let engineResult = try await engine.translate(source: preparation.preparedMarkdown, options: options)
+            let restored = RegexFallbackProtection.restore(
+                processedMarkdown: engineResult.translatedText,
+                placeholders: preparation.fallbackPlaceholders
+            )
+            let timing = TranslationTimingReport(
+                processingDuration: Date().timeIntervalSince(start),
+                processingMode: .regexFallback,
+                chunkCount: 0,
+                recoveryCount: 0,
+                parseFailureCount: 0
+            )
+            return TranslationResult(
+                translatedText: restored,
+                originalText: markdown,
+                mode: .regexFallback,
+                timing: timing
+            )
+
+        case .astTokenStream:
+            var translations: [TokenID: String] = [:]
+            let tokenLookup = Dictionary(uniqueKeysWithValues: preparation.tokens.map { ($0.id, $0) })
+            var parseFailureCount = 0
+            var recoveryCount = 0
+
+            for chunk in preparation.chunks {
+                let chunkResult = try await engine.translate(source: chunk.payload, options: options)
+                let parseResult = MarkerParser.parse(
+                    chunk: chunk,
+                    translatedText: chunkResult.translatedText,
+                    markerWrapper: options.tokenMarkerWrapper
+                )
+
+                if parseResult.fallbackMode == .none {
+                    translations.merge(parseResult.translations) { _, new in new }
+                    continue
+                }
+
+                parseFailureCount += 1
+                recoveryCount += 1
+                for tokenID in chunk.tokenIDs {
+                    guard let token = tokenLookup[tokenID] else {
+                        continue
+                    }
+                    let tokenResult = try await engine.translate(source: token.text, options: options)
+                    translations[tokenID] = tokenResult.translatedText
+                }
+            }
+
+            let reconstructed = MarkdownReconstructor.reconstruct(tokens: preparation.tokens, translations: translations)
+            let timing = TranslationTimingReport(
+                processingDuration: Date().timeIntervalSince(start),
+                processingMode: .astTokenStream,
+                chunkCount: preparation.chunks.count,
+                recoveryCount: recoveryCount,
+                parseFailureCount: parseFailureCount
+            )
+            return TranslationResult(
+                translatedText: reconstructed,
+                originalText: markdown,
+                mode: .astTokenStream,
+                timing: timing
+            )
+        }
     }
 
     public func explainMarkdown(
