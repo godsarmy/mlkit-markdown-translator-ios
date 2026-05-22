@@ -3,9 +3,6 @@ import PackageDescription
 
 let package = Package(
     name: "MLKitMarkdownTranslatorMLKitAdapter",
-    platforms: [
-        .iOS("15.5")
-    ],
     products: [
         .library(
             name: "MLKitMarkdownTranslatorMLKitAdapter",
@@ -25,6 +22,17 @@ let package = Package(
                 )
             ],
             path: "Sources/MLKitMarkdownTranslatorMLKitAdapter"
+        ),
+        .testTarget(
+            name: "MLKitMarkdownTranslatorMLKitAdapterTests",
+            dependencies: [
+                "MLKitMarkdownTranslatorMLKitAdapter",
+                .product(
+                    name: "MLKitMarkdownTranslator",
+                    package: "mlkit-markdown-translator-ios"
+                )
+            ],
+            path: "Tests/MLKitMarkdownTranslatorMLKitAdapterTests"
         )
     ]
 )
