@@ -74,8 +74,11 @@ struct ExplainMarkdownView: View {
     VStack(alignment: .leading, spacing: 4) {
       Text(label)
         .foregroundColor(.secondary)
-      ReadOnlyTextView(text: value, placeholder: "(none)")
-        .frame(minHeight: 96)
+      Text(value.isEmpty ? "(none)" : value)
+        .font(.body.monospaced())
+        .textSelection(.enabled)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
         .background(Color.secondary.opacity(0.08))
         .clipShape(RoundedRectangle(cornerRadius: 8))
     }
