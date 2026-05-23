@@ -92,10 +92,96 @@ public final class MLKitAdapterModelManager: ModelManager {
         targetLanguage: TranslateLanguage,
         conditions: ModelDownloadConditions
       ) async throws {
+        let model = TranslateRemoteModel.translateRemoteModel(language: targetLanguage)
+        if MLKit.ModelManager.modelManager().isModelDownloaded(model) {
+          return
+        }
+
+        try await withCheckedThrowingContinuation { continuation in
+          let completion = DownloadCompletion(continuation: continuation, expectedModel: model)
+          completion.successObserver = NotificationCenter.default.addObserver(
+            forName: .mlkitModelDownloadDidSucceed,
+            object: nil,
+            queue: .main
+          ) { notification in
+            completion.completeIfMatching(notification: notification, error: nil)
+          }
+          completion.failureObserver = NotificationCenter.default.addObserver(
+            forName: .mlkitModelDownloadDidFail,
+            object: nil,
+            queue: .main
+          ) { notification in
+            let error = notification.userInfo?[ModelDownloadUserInfoKey.error.rawValue] as? Error
+            completion.completeIfMatching(notification: notification, error: error)
+          }
+
+          _ = MLKit.ModelManager.modelManager().download(model, conditions: conditions)
+        }
+      }
+
+      private final class DownloadCompletion {
+        let continuation: CheckedContinuation<Void, Error>
+        let expectedModel: TranslateRemoteModel
+        var successObserver: NSObjectProtocol?
+        var failureObserver: NSObjectProtocol?
+
+        private let lock = NSLock()
+        private var completed = false
+
+        init(continuation: CheckedContinuation<Void, Error>, expectedModel: TranslateRemoteModel) {
+          self.continuation = continuation
+          self.expectedModel = expectedModel
+        }
+
+        func completeIfMatching(notification: Notification, error: Error?) {
+          guard
+            let model = notification.userInfo?[ModelDownloadUserInfoKey.remoteModel.rawValue]
+              as? TranslateRemoteModel,
+            model == expectedModel
+          else {
+            return
+          }
+
+          lock.lock()
+          guard !completed else {
+            lock.unlock()
+            return
+          }
+          completed = true
+          lock.unlock()
+
+          if let successObserver {
+            NotificationCenter.default.removeObserver(successObserver)
+          }
+          if let failureObserver {
+            NotificationCenter.default.removeObserver(failureObserver)
+          }
+
+          if let error {
+            continuation.resume(throwing: error)
+          } else {
+            continuation.resume()
+          }
+        }
+
+        deinit {
+          if let successObserver {
+            NotificationCenter.default.removeObserver(successObserver)
+          }
+          if let failureObserver {
+            NotificationCenter.default.removeObserver(failureObserver)
+          }
+        }
+      }
+
+      private func downloadWithTranslatorFallback(
+        sourceLanguage: TranslateLanguage,
+        targetLanguage: TranslateLanguage,
+        conditions: ModelDownloadConditions
+      ) async throws {
         try await withCheckedThrowingContinuation { continuation in
           let options = TranslatorOptions(sourceLanguage: sourceLanguage, targetLanguage: targetLanguage)
-          let translator = Translator.translator(options: options)
-          translator.downloadModelIfNeeded(with: conditions) { error in
+          Translator.translator(options: options).downloadModelIfNeeded(with: conditions) { error in
             if let error {
               continuation.resume(throwing: error)
             } else {

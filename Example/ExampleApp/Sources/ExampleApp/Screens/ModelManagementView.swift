@@ -4,7 +4,7 @@ struct ModelManagementView: View {
   @EnvironmentObject private var appState: AppState
   @State private var selectedAvailableLanguage: AppState.Language?
   @State private var selectedDownloadedLanguage: AppState.Language?
-  @State private var showsDeleteConfirmation = false
+  @State private var languagePendingDeletion: AppState.Language?
 
   var body: some View {
     VStack(spacing: 16) {
@@ -20,6 +20,7 @@ struct ModelManagementView: View {
         guard let selectedAvailableLanguage else { return }
         Task {
           await appState.downloadLanguageModel(selectedAvailableLanguage)
+          await appState.refreshAllModelStatuses()
           refreshSelections()
         }
       }
@@ -36,7 +37,7 @@ struct ModelManagementView: View {
       }
 
       Button("Delete selected model") {
-        showsDeleteConfirmation = true
+        languagePendingDeletion = selectedDownloadedLanguage
       }
       .buttonStyle(.bordered)
       .frame(maxWidth: .infinity)
@@ -48,22 +49,25 @@ struct ModelManagementView: View {
     }
     .padding()
     .navigationTitle("Models")
-    .confirmationDialog(
+    .alert(
       "Delete downloaded language model?",
-      isPresented: $showsDeleteConfirmation,
-      titleVisibility: .visible
+      isPresented: deleteConfirmationBinding
     ) {
       Button("Delete", role: .destructive) {
-        guard let selectedDownloadedLanguage else { return }
+        guard let languagePendingDeletion else { return }
         Task {
-          await appState.deleteLanguageModel(selectedDownloadedLanguage)
+          await appState.deleteLanguageModel(languagePendingDeletion)
+          await appState.refreshAllModelStatuses()
+          self.languagePendingDeletion = nil
           refreshSelections()
         }
       }
-      Button("Cancel", role: .cancel) {}
+      Button("Cancel", role: .cancel) {
+        languagePendingDeletion = nil
+      }
     } message: {
-      if let selectedDownloadedLanguage {
-        Text("Delete \(selectedDownloadedLanguage.displayName)?")
+      if let languagePendingDeletion {
+        Text("Remove downloaded model for \(languagePendingDeletion.displayName) from this device?")
       }
     }
     .onAppear {
@@ -77,6 +81,17 @@ struct ModelManagementView: View {
   private var canDeleteSelectedModel: Bool {
     guard let selectedDownloadedLanguage else { return false }
     return !appState.isWorking && selectedDownloadedLanguage != appState.builtInModelLanguage
+  }
+
+  private var deleteConfirmationBinding: Binding<Bool> {
+    Binding(
+      get: { languagePendingDeletion != nil },
+      set: { isPresented in
+        if !isPresented {
+          languagePendingDeletion = nil
+        }
+      }
+    )
   }
 
   private var modelStatusRow: some View {
@@ -144,29 +159,26 @@ struct ModelManagementView: View {
     let isBuiltIn = language == appState.builtInModelLanguage
     let isSelected = selectedLanguage.wrappedValue == language
 
-    return Button {
-      guard !isBuiltIn || selectedLanguage.wrappedValue != nil else { return }
-      selectedLanguage.wrappedValue = language
-    } label: {
-      HStack {
-        Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
-          .foregroundColor(isSelected ? .accentColor : .secondary)
-        Text(language.displayName)
-          .foregroundColor(isBuiltIn ? .secondary : .primary)
-        if isBuiltIn {
-          Text("Built in")
-            .font(.caption)
-            .foregroundColor(.secondary)
-        }
-        Spacer()
+    return HStack {
+      Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
+        .foregroundColor(isSelected ? .accentColor : .secondary)
+      Text(language.displayName)
+        .foregroundColor(isBuiltIn ? .secondary : .primary)
+      if isBuiltIn {
+        Text("Built-in")
+          .font(.caption)
+          .foregroundColor(.secondary)
       }
-      .padding(.vertical, 8)
-      .padding(.horizontal, 6)
-      .opacity(isBuiltIn ? 0.45 : 1)
-      .contentShape(Rectangle())
+      Spacer()
     }
-    .buttonStyle(.plain)
-    .disabled(appState.isWorking || isBuiltIn)
+    .padding(.vertical, 8)
+    .padding(.horizontal, 6)
+    .opacity(isBuiltIn ? 0.45 : 1)
+    .contentShape(Rectangle())
+    .onTapGesture {
+      guard !isBuiltIn else { return }
+      selectedLanguage.wrappedValue = language
+    }
   }
 
   private func refreshSelections() {

@@ -48,6 +48,7 @@ final class AppState: ObservableObject {
   @Published var errorMessage: String?
   @Published var explainResult: ExplainMarkdownResult?
   @Published var modelStatuses: [ModelStatus] = []
+  @Published private(set) var downloadedLanguageCodes: Set<String> = ["en"]
 
   private let translator = MLKitMarkdownTranslatorAdapterFactory.makeTranslator()
 
@@ -78,13 +79,13 @@ final class AppState: ObservableObject {
 
   var availableModelLanguages: [Language] {
     Self.supportedLanguages.filter { language in
-      language != builtInModelLanguage && !isLanguageModelDownloaded(language)
+      language != builtInModelLanguage && !downloadedLanguageCodes.contains(language.code)
     }
   }
 
   var downloadedModelLanguages: [Language] {
     let downloaded = Self.supportedLanguages.filter { language in
-      language == builtInModelLanguage || isLanguageModelDownloaded(language)
+      downloadedLanguageCodes.contains(language.code)
     }
 
     return downloaded.sorted { $0.code < $1.code }
@@ -138,6 +139,7 @@ final class AppState: ObservableObject {
       let modelOptions = options(source: source, target: target)
       try await translator.downloadModel(for: modelOptions)
       await refreshModelStatus(source: source, target: target)
+      downloadedLanguageCodes.insert(target.code)
       syncLanguageSelectionsToDownloadedModels()
     }
   }
@@ -147,14 +149,31 @@ final class AppState: ObservableObject {
       let modelOptions = options(source: source, target: target)
       try await translator.deleteModel(for: modelOptions)
       await refreshModelStatus(source: source, target: target)
+      if target != builtInModelLanguage {
+        downloadedLanguageCodes.remove(target.code)
+      }
       syncLanguageSelectionsToDownloadedModels()
     }
   }
 
   func refreshAllModelStatuses() async {
+    var refreshedDownloadedCodes: Set<String> = [builtInModelLanguage.code]
+
     for status in modelStatuses {
       await refreshModelStatus(source: status.source, target: status.target)
     }
+
+    for language in Self.supportedLanguages where language != builtInModelLanguage {
+      let downloaded =
+        (try? await translator.isModelDownloaded(
+          for: options(source: builtInModelLanguage, target: language)
+        )) ?? false
+      if downloaded {
+        refreshedDownloadedCodes.insert(language.code)
+      }
+    }
+
+    downloadedLanguageCodes = refreshedDownloadedCodes
     syncLanguageSelectionsToDownloadedModels()
   }
 
@@ -216,12 +235,6 @@ final class AppState: ObservableObject {
       maxCharsPerChunk: maxCharsPerChunk,
       tokenMarkerWrapper: tokenMarkerWrapper
     )
-  }
-
-  private func isLanguageModelDownloaded(_ language: Language) -> Bool {
-    modelStatuses.contains { status in
-      status.source == builtInModelLanguage && status.target == language && status.isDownloaded
-    }
   }
 
   private func syncLanguageSelectionsToDownloadedModels() {
