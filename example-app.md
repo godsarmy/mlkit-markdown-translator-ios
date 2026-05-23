@@ -1,5 +1,102 @@
 # iOS Example App Implementation Plan
 
+## Layout correction plan based on Android sample
+
+The current iOS example app should be adjusted to match the Android sample more closely. The Android app is main-workspace-first, not navigation-list-first.
+
+### Android references
+
+- Main screen layout/order:
+  - `/home/godsarmy/github/mlkit-markdown-translator-android/sample/src/main/res/layout/activity_main.xml`
+- Drawer/menu items:
+  - `/home/godsarmy/github/mlkit-markdown-translator-android/sample/src/main/res/menu/main_drawer_menu.xml`
+- Horizontal compare layout:
+  - `/home/godsarmy/github/mlkit-markdown-translator-android/sample/src/main/res/layout/activity_side_by_side_compare.xml`
+
+### Required iOS fixes
+
+1. **Replace the current top-level navigation list with a main translator workspace**
+   - `ContentView` should directly show the main translator UI.
+   - Do not make the first screen a list of destinations.
+
+2. **Main screen control order should match Android**
+   Top to bottom:
+
+   1. Menu button + sample selector dropdown
+   2. Source markdown textbox
+   3. Translated markdown textbox
+   4. Utility row:
+      - rendered/raw preview toggle
+      - side-by-side compare button
+      - copy/save/share action if supported
+   5. Language selector dropdowns:
+      - source language
+      - target language
+   6. Action row:
+      - Explain button
+      - Translate button
+   7. Status/progress bar
+
+3. **Add sample selector dropdown**
+   - Extend `SampleMarkdown.swift` to expose multiple sample entries.
+   - Add a top-level `Picker`/dropdown.
+   - Selecting a sample should replace the source markdown textbox content.
+
+4. **Add menu for secondary screens**
+   - Add a menu button on the main screen, matching Android drawer behavior.
+   - Menu destinations:
+     - Advanced Parameters → `TranslationOptionsView`
+     - Manage Language Models → `ModelManagementView`
+     - Help & Feedback → `HelpView`
+   - Keep these screens accessible from the menu only, not as the main landing screen.
+
+5. **Keep horizontal side-by-side compare**
+   - `SideBySideCompareView` should remain a separate screen/sheet.
+   - It must use a horizontal two-column layout:
+     - left: source markdown
+     - right: translated markdown
+   - Include raw/render toggle.
+   - Optional later enhancements:
+     - line numbers
+     - scroll sync
+
+6. **Change Explain flow**
+   - The main screen must include an **Explain** button.
+   - Pressing Explain should run the explanation and present `ExplainMarkdownView` as a sheet/navigation destination.
+   - Do not require users to first choose Explain from the app’s main navigation list.
+
+7. **Suggested SwiftUI file role changes**
+   - `ContentView.swift`: Android-like main translator layout.
+   - `TranslatorView.swift`: fold into `ContentView` or make it the root content view without a destination list.
+   - `TranslationOptionsView.swift`: menu destination for advanced parameters.
+   - `ModelManagementView.swift`: menu destination for language model management.
+   - `HelpView.swift`: menu destination for help and feedback.
+   - `SideBySideCompareView.swift`: compare button destination with horizontal layout.
+
+8. **Validation after layout fix**
+   - Format Swift files:
+
+   ```bash
+   swift format format --in-place --recursive Example/ExampleApp/Sources/ExampleApp
+   ```
+
+   - Run package tests:
+
+   ```bash
+   swift test
+   cd Adapter/MLKitMarkdownTranslatorMLKitAdapter
+   swift test
+   ```
+
+   - Build/install example app with xtool:
+
+   ```bash
+   cd Example/ExampleApp
+   xtool dev run --all
+   ```
+
+---
+
 1. **Keep the iOS example as an xtool SwiftPM app**
    - Use the existing app scaffold:
      - `Example/ExampleApp/Package.swift`

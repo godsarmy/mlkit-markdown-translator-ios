@@ -36,6 +36,7 @@ final class AppState: ObservableObject {
 
   @Published var sourceMarkdown = SampleMarkdown.document
   @Published var translatedMarkdown = ""
+  @Published var selectedSampleID = SampleMarkdown.samples[0].id
   @Published var sourceLanguage = AppState.supportedLanguages[0]
   @Published var targetLanguage = AppState.supportedLanguages[1]
   @Published var maxCharsPerChunk = 400
@@ -115,8 +116,17 @@ final class AppState: ObservableObject {
   }
 
   func useSampleMarkdown() {
-    sourceMarkdown = SampleMarkdown.document
-    statusMessage = "Loaded bundled sample markdown"
+    loadSample(id: selectedSampleID)
+  }
+
+  func loadSample(id: String) {
+    selectedSampleID = id
+    guard let sample = SampleMarkdown.samples.first(where: { $0.id == id }) else {
+      return
+    }
+
+    sourceMarkdown = SampleMarkdown.markdown(id: sample.id)
+    statusMessage = "Loaded sample: \(sample.title)"
   }
 
   func swapLanguages() {

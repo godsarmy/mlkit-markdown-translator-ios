@@ -24,6 +24,20 @@ struct HelpView: View {
           "This app mirrors the Android sample's main translator, options, model management, explain, compare, and help screens."
         )
       }
+
+      Section("Feedback") {
+        Link(
+          "Open Project Page",
+          destination: URL(string: "https://github.com/godsarmy/mlkit-markdown-translator-ios")!
+        )
+        Link(
+          "Send Feedback",
+          destination: URL(
+            string:
+              "mailto:godsarmy@example.com?subject=MLKit%20Markdown%20Translator%20Feedback"
+          )!
+        )
+      }
     }
     .navigationTitle("Help")
   }
