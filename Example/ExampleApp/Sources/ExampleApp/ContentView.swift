@@ -75,12 +75,8 @@ struct ContentView: View {
           .frame(width: 36, height: 36)
       }
 
-      Menu {
-        ForEach(SampleMarkdown.samples) { sample in
-          Button(sample.title) {
-            appState.loadSample(id: sample.id)
-          }
-        }
+      Button {
+        activeSheet = .samples
       } label: {
         Label("Samples", systemImage: "doc.text")
           .lineLimit(1)
@@ -209,6 +205,7 @@ private enum MainSheet: String, Identifiable {
   case help
   case explain
   case compare
+  case samples
 
   var id: String { rawValue }
 
@@ -225,6 +222,8 @@ private enum MainSheet: String, Identifiable {
       ExplainMarkdownView()
     case .compare:
       SideBySideCompareView()
+    case .samples:
+      SamplePickerView()
     }
   }
 }
