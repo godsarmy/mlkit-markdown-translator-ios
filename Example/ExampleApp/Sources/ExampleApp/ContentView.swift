@@ -75,12 +75,6 @@ struct ContentView: View {
           .frame(width: 36, height: 36)
       }
 
-      Text("ML Markdown")
-        .font(.headline)
-        .lineLimit(1)
-
-      Spacer(minLength: 8)
-
       Menu {
         ForEach(SampleMarkdown.samples) { sample in
           Button(sample.title) {
@@ -91,6 +85,8 @@ struct ContentView: View {
         Label("Samples", systemImage: "doc.text")
           .lineLimit(1)
       }
+
+      Spacer(minLength: 8)
     }
   }
 
