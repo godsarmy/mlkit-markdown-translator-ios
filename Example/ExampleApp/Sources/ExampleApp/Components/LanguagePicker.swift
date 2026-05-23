@@ -16,10 +16,22 @@ struct LanguagePicker: View {
   }
 
   var body: some View {
-    Picker(title, selection: $selection) {
+    Menu {
       ForEach(languages) { language in
-        Text(language.displayName).tag(language)
+        Button(language.displayName) {
+          selection = language
+        }
       }
+    } label: {
+      HStack(spacing: 6) {
+        Text(selection.displayName)
+          .lineLimit(1)
+          .frame(maxWidth: .infinity, alignment: .leading)
+        Image(systemName: "chevron.down")
+          .font(.caption)
+          .foregroundColor(.secondary)
+      }
+      .contentShape(Rectangle())
     }
     .disabled(languages.isEmpty)
   }
