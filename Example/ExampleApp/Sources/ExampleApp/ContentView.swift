@@ -1,4 +1,8 @@
 import SwiftUI
+
+#if canImport(UniformTypeIdentifiers)
+  import UniformTypeIdentifiers
+#endif
 #if canImport(UIKit)
   import UIKit
 #endif
@@ -7,6 +11,7 @@ struct ContentView: View {
   @StateObject private var appState = AppState()
   @State private var activeSheet: MainSheet?
   @State private var showsExplainView = false
+  @State private var showsDownloadExporter = false
 
   var body: some View {
     NavigationView {
@@ -20,6 +25,12 @@ struct ContentView: View {
           .environmentObject(appState)
       }
     }
+    .fileExporter(
+      isPresented: $showsDownloadExporter,
+      document: MarkdownFileDocument(text: appState.translatedMarkdown),
+      contentType: .markdownText,
+      defaultFilename: "translated-markdown"
+    ) { _ in }
     .onAppear { Task { await appState.refreshAllModelStatuses() } }
   }
 
@@ -44,9 +55,9 @@ struct ContentView: View {
           .font(.headline)
 
         ReadOnlyTextView(text: appState.translatedMarkdown, placeholder: "No translation yet")
-        .frame(minHeight: 170)
-        .background(Color.secondary.opacity(0.08))
-        .clipShape(RoundedRectangle(cornerRadius: 10))
+          .frame(minHeight: 170)
+          .background(Color.secondary.opacity(0.08))
+          .clipShape(RoundedRectangle(cornerRadius: 10))
       }
 
       utilityRow
@@ -218,17 +229,13 @@ struct ContentView: View {
   }
 
   private func downloadTranslatedMarkdown() {
-    #if canImport(UIKit)
-      let fileName = "translated-markdown-\(Int(Date().timeIntervalSince1970)).md"
-      let outputURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent(fileName)
-      try? appState.translatedMarkdown.write(to: outputURL, atomically: true, encoding: .utf8)
-    #endif
+    showsDownloadExporter = true
   }
 
   private func shareTranslatedMarkdown() {
     #if canImport(UIKit)
-      let activityVC = UIActivityViewController(activityItems: [appState.translatedMarkdown], applicationActivities: nil)
+      let activityVC = UIActivityViewController(
+        activityItems: [appState.translatedMarkdown], applicationActivities: nil)
       topViewController()?.present(activityVC, animated: true)
     #endif
   }
@@ -245,6 +252,31 @@ struct ContentView: View {
     #else
       return nil
     #endif
+  }
+}
+
+private struct MarkdownFileDocument: FileDocument {
+  static var readableContentTypes: [UTType] { [.markdownText, .plainText] }
+
+  let text: String
+
+  init(text: String) {
+    self.text = text
+  }
+
+  init(configuration _: ReadConfiguration) throws {
+    text = ""
+  }
+
+  func fileWrapper(configuration _: WriteConfiguration) throws -> FileWrapper {
+    let data = Data(text.utf8)
+    return FileWrapper(regularFileWithContents: data)
+  }
+}
+
+extension UTType {
+  fileprivate static var markdownText: UTType {
+    UTType(filenameExtension: "md") ?? .plainText
   }
 }
 
