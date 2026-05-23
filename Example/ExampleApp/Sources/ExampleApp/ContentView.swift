@@ -10,6 +10,7 @@ import SwiftUI
 struct ContentView: View {
   @StateObject private var appState = AppState()
   @State private var activeSheet: MainSheet?
+  @State private var showsSourceEditor = false
   @State private var showsExplainView = false
   @State private var showsCompareView = false
   @State private var showsDownloadExporter = false
@@ -20,6 +21,11 @@ struct ContentView: View {
         .navigationBarHidden(true)
     }
     .environmentObject(appState)
+    .sheet(isPresented: $showsSourceEditor) {
+      NavigationView {
+        SourceMarkdownEditorView(text: $appState.sourceMarkdown)
+      }
+    }
     .sheet(item: $activeSheet) { sheet in
       NavigationView {
         sheet.content
@@ -46,15 +52,25 @@ struct ContentView: View {
       topBar
 
       VStack(alignment: .leading, spacing: 10) {
-        Text("Source Markdown")
-          .font(.headline)
+        HStack {
+          Text("Source Markdown")
+            .font(.headline)
 
-        TextEditor(text: $appState.sourceMarkdown)
-          .font(.body.monospaced())
+          Spacer()
+
+          Button("Edit") {
+            showsSourceEditor = true
+          }
+          .buttonStyle(.bordered)
+        }
+
+        ReadOnlyTextView(text: appState.sourceMarkdown, placeholder: "No source markdown")
           .frame(minHeight: 170)
-          .padding(4)
           .background(Color.secondary.opacity(0.08))
           .clipShape(RoundedRectangle(cornerRadius: 10))
+          .onTapGesture {
+            showsSourceEditor = true
+          }
       }
 
       VStack(alignment: .leading, spacing: 10) {
