@@ -34,6 +34,12 @@ struct SideBySideCompareView: View {
     }
     .navigationTitle("Compare")
     .navigationBarTitleDisplayMode(.inline)
+    .onAppear {
+      OrientationManager.lockToLandscape()
+    }
+    .onDisappear {
+      OrientationManager.lockToPortrait()
+    }
     .toolbar {
       ToolbarItem(placement: .navigationBarLeading) {
         Button("Close") {
