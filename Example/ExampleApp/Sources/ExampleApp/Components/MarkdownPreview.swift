@@ -11,20 +11,17 @@ struct MarkdownPreview: View {
       Text(title)
         .font(.headline)
 
-      ScrollView {
-        Group {
-          if markdown.isEmpty {
-            Text("No content yet")
-              .foregroundColor(.secondary)
-          } else if rendered, let attributed = try? AttributedString(markdown: markdown) {
-            Text(attributed)
-          } else {
+      Group {
+        if rendered {
+          RenderedMarkdownView(markdown: markdown, placeholder: "No content yet")
+        } else {
+          ScrollView {
             Text(markdown.isEmpty ? "No content yet" : markdown)
               .font(.body.monospaced())
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .padding(8)
           }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(8)
       }
       .frame(minHeight: 180)
       .background(Color.secondary.opacity(0.08))

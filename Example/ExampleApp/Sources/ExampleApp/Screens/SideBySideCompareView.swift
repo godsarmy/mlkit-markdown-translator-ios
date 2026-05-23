@@ -55,25 +55,38 @@ struct SideBySideCompareView: View {
         .font(.headline)
         .frame(maxWidth: .infinity, alignment: .center)
 
-      ScrollView([.horizontal, .vertical]) {
-        HStack(alignment: .top, spacing: 8) {
-          if showsLineNumbers {
-            Text(lineNumbers(for: markdown))
-              .font(.body.monospaced())
-              .foregroundColor(.secondary)
-              .multilineTextAlignment(.trailing)
-          }
+      Group {
+        if rendered {
+          HStack(alignment: .top, spacing: 8) {
+            if showsLineNumbers {
+              Text(lineNumbers(for: markdown))
+                .font(.body.monospaced())
+                .foregroundColor(.secondary)
+                .multilineTextAlignment(.trailing)
+                .padding(.top, 10)
+            }
 
-          if rendered, let attributed = try? AttributedString(markdown: markdown) {
-            Text(attributed)
-              .frame(maxWidth: .infinity, alignment: .leading)
-          } else {
-            Text(markdown.isEmpty ? "No content" : markdown)
-              .font(.body.monospaced())
-              .frame(maxWidth: .infinity, alignment: .leading)
+            RenderedMarkdownView(markdown: markdown, placeholder: "No content")
+              .frame(maxWidth: .infinity, maxHeight: .infinity)
+          }
+          .padding(10)
+        } else {
+          ScrollView([.horizontal, .vertical]) {
+            HStack(alignment: .top, spacing: 8) {
+              if showsLineNumbers {
+                Text(lineNumbers(for: markdown))
+                  .font(.body.monospaced())
+                  .foregroundColor(.secondary)
+                  .multilineTextAlignment(.trailing)
+              }
+
+              Text(markdown.isEmpty ? "No content" : markdown)
+                .font(.body.monospaced())
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(10)
           }
         }
-        .padding(10)
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .background(Color.secondary.opacity(0.08))

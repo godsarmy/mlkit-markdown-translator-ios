@@ -64,23 +64,22 @@ struct ContentView: View {
           .buttonStyle(.bordered)
         }
 
-        ReadOnlyTextView(text: appState.sourceMarkdown, placeholder: "No source markdown")
-          .frame(minHeight: 170)
-          .background(Color.secondary.opacity(0.08))
-          .clipShape(RoundedRectangle(cornerRadius: 10))
-          .onTapGesture {
-            showsSourceEditor = true
-          }
+        markdownPreviewArea(
+          markdown: appState.sourceMarkdown,
+          placeholder: "No source markdown",
+          editableOnTap: true
+        )
       }
 
       VStack(alignment: .leading, spacing: 10) {
         Text("Translated Markdown")
           .font(.headline)
 
-        ReadOnlyTextView(text: appState.translatedMarkdown, placeholder: "No translation yet")
-          .frame(minHeight: 170)
-          .background(Color.secondary.opacity(0.08))
-          .clipShape(RoundedRectangle(cornerRadius: 10))
+        markdownPreviewArea(
+          markdown: appState.translatedMarkdown,
+          placeholder: "No translation yet",
+          editableOnTap: false
+        )
       }
 
       utilityRow
@@ -249,6 +248,27 @@ struct ContentView: View {
     .font(.footnote)
     .lineLimit(3)
     .frame(minHeight: 44)
+  }
+
+  @ViewBuilder
+  private func markdownPreviewArea(markdown: String, placeholder: String, editableOnTap: Bool)
+    -> some View
+  {
+    Group {
+      if appState.showsRenderedMarkdown {
+        RenderedMarkdownView(markdown: markdown, placeholder: placeholder)
+      } else {
+        ReadOnlyTextView(text: markdown, placeholder: placeholder)
+      }
+    }
+    .frame(minHeight: 170)
+    .background(Color.secondary.opacity(0.08))
+    .clipShape(RoundedRectangle(cornerRadius: 10))
+    .contentShape(Rectangle())
+    .onTapGesture {
+      guard editableOnTap else { return }
+      showsSourceEditor = true
+    }
   }
 
   private func downloadTranslatedMarkdown() {
