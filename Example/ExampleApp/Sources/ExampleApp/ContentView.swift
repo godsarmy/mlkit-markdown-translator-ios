@@ -124,14 +124,22 @@ struct ContentView: View {
         Text("Source language")
           .font(.caption)
           .foregroundColor(.secondary)
-        LanguagePicker(title: "Source", selection: $appState.sourceLanguage)
+        LanguagePicker(
+          title: "Source",
+          languages: appState.languageSelectionOptions,
+          selection: $appState.sourceLanguage
+        )
       }
 
       VStack(alignment: .leading) {
         Text("Target language")
           .font(.caption)
           .foregroundColor(.secondary)
-        LanguagePicker(title: "Target", selection: $appState.targetLanguage)
+        LanguagePicker(
+          title: "Target",
+          languages: appState.languageSelectionOptions,
+          selection: $appState.targetLanguage
+        )
       }
     }
   }
@@ -148,7 +156,9 @@ struct ContentView: View {
           .frame(maxWidth: .infinity)
       }
       .buttonStyle(.borderedProminent)
-      .disabled(appState.isWorking || appState.sourceMarkdown.isEmpty)
+      .disabled(
+        appState.isWorking || appState.sourceMarkdown.isEmpty
+          || appState.languageSelectionOptions.isEmpty)
 
       Button {
         Task { await appState.translate() }
@@ -157,7 +167,9 @@ struct ContentView: View {
           .frame(maxWidth: .infinity)
       }
       .buttonStyle(.borderedProminent)
-      .disabled(appState.isWorking || appState.sourceMarkdown.isEmpty)
+      .disabled(
+        appState.isWorking || appState.sourceMarkdown.isEmpty
+          || appState.languageSelectionOptions.isEmpty)
     }
   }
 
@@ -177,7 +189,7 @@ struct ContentView: View {
         Text(message)
           .foregroundColor(.secondary)
       } else {
-        Text("Ready")
+        Text(appState.languageSelectionOptions.isEmpty ? "No downloaded language models" : "Ready")
           .foregroundColor(.secondary)
       }
 

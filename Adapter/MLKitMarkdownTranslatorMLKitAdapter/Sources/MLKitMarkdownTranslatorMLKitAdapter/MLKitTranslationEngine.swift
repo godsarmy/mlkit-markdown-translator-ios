@@ -1,5 +1,9 @@
 import MLKitMarkdownTranslator
 
+#if canImport(MLKit)
+  import MLKit
+#endif
+
 public final class MLKitTranslationEngine: TranslationEngine {
     private let modelManager: ModelManager
     private let normalizer: LanguageTagNormalizer
@@ -48,7 +52,11 @@ public final class MLKitTranslationEngine: TranslationEngine {
             throw MLKitAdapterError.modelNotDownloaded(pair: pair)
         }
 
-        let translatedText = "[mlkit-adapter-stub \(pair.source)->\(pair.target)]\n\(source)"
+        #if canImport(MLKit)
+          let translatedText = try await translateWithMLKit(source: source, pair: pair)
+        #else
+          let translatedText = "[mlkit-adapter-stub \(pair.source)->\(pair.target)]\n\(source)"
+        #endif
         let timing = TranslationTimingReport(processingDuration: 0, processingMode: .astTokenStream)
 
         return TranslationResult(
@@ -71,6 +79,34 @@ public final class MLKitTranslationEngine: TranslationEngine {
     private func normalizedPair(from options: MarkdownTranslationOptions) throws -> NormalizedLanguagePair {
         try normalizer.normalizedPair(options: options)
     }
+
+    #if canImport(MLKit)
+      private func translateWithMLKit(source: String, pair: NormalizedLanguagePair) async throws -> String {
+        guard let sourceLanguage = TranslateLanguage.fromLanguageTag(pair.source) else {
+          throw MLKitAdapterError.invalidLanguageTag(tag: pair.source)
+        }
+        guard let targetLanguage = TranslateLanguage.fromLanguageTag(pair.target) else {
+          throw MLKitAdapterError.invalidLanguageTag(tag: pair.target)
+        }
+
+        let options = TranslatorOptions(sourceLanguage: sourceLanguage, targetLanguage: targetLanguage)
+        let translator = Translator.translator(options: options)
+
+        return try await withCheckedThrowingContinuation { continuation in
+          translator.translate(source) { translatedText, error in
+            if let error {
+              continuation.resume(throwing: error)
+            } else if let translatedText {
+              continuation.resume(returning: translatedText)
+            } else {
+              continuation.resume(
+                throwing: MLKitAdapterError.engineFailure(reason: "ML Kit returned no translation")
+              )
+            }
+          }
+        }
+      }
+    #endif
 }
 
 private actor TranslatorCache {

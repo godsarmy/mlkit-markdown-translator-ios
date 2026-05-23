@@ -6,8 +6,19 @@ struct TranslationOptionsView: View {
   var body: some View {
     Form {
       Section("Languages") {
-        LanguagePicker(title: "Source", selection: $appState.sourceLanguage)
-        LanguagePicker(title: "Target", selection: $appState.targetLanguage)
+        LanguagePicker(
+          title: "Source",
+          languages: appState.languageSelectionOptions,
+          selection: $appState.sourceLanguage
+        )
+        LanguagePicker(
+          title: "Target",
+          languages: appState.languageSelectionOptions,
+          selection: $appState.targetLanguage
+        )
+        Text("Only downloaded language models are shown, matching the Android sample.")
+          .font(.caption)
+          .foregroundColor(.secondary)
       }
 
       Section("Chunking") {

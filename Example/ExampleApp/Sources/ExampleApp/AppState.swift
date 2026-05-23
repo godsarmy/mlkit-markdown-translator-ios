@@ -72,6 +72,28 @@ final class AppState: ObservableObject {
     modelStatuses.first { $0.source == sourceLanguage && $0.target == targetLanguage }
   }
 
+  var builtInModelLanguage: Language {
+    Self.supportedLanguages[0]
+  }
+
+  var availableModelLanguages: [Language] {
+    Self.supportedLanguages.filter { language in
+      language != builtInModelLanguage && !isLanguageModelDownloaded(language)
+    }
+  }
+
+  var downloadedModelLanguages: [Language] {
+    let downloaded = Self.supportedLanguages.filter { language in
+      language == builtInModelLanguage || isLanguageModelDownloaded(language)
+    }
+
+    return downloaded.sorted { $0.code < $1.code }
+  }
+
+  var languageSelectionOptions: [Language] {
+    downloadedModelLanguages
+  }
+
   func translate() async {
     await runWork(status: "Translation complete") {
       let result = try await translator.translateMarkdown(
@@ -93,11 +115,30 @@ final class AppState: ObservableObject {
     await downloadModel(source: sourceLanguage, target: targetLanguage)
   }
 
+  func downloadLanguageModel(_ language: Language) async {
+    guard language != builtInModelLanguage else {
+      statusMessage = "English is built in"
+      return
+    }
+
+    await downloadModel(source: builtInModelLanguage, target: language)
+  }
+
+  func deleteLanguageModel(_ language: Language) async {
+    guard language != builtInModelLanguage else {
+      errorMessage = "English is built in and cannot be deleted"
+      return
+    }
+
+    await deleteModel(source: builtInModelLanguage, target: language)
+  }
+
   func downloadModel(source: Language, target: Language) async {
     await runWork(status: "Model marked as downloaded") {
       let modelOptions = options(source: source, target: target)
       try await translator.downloadModel(for: modelOptions)
       await refreshModelStatus(source: source, target: target)
+      syncLanguageSelectionsToDownloadedModels()
     }
   }
 
@@ -106,6 +147,7 @@ final class AppState: ObservableObject {
       let modelOptions = options(source: source, target: target)
       try await translator.deleteModel(for: modelOptions)
       await refreshModelStatus(source: source, target: target)
+      syncLanguageSelectionsToDownloadedModels()
     }
   }
 
@@ -113,6 +155,7 @@ final class AppState: ObservableObject {
     for status in modelStatuses {
       await refreshModelStatus(source: status.source, target: status.target)
     }
+    syncLanguageSelectionsToDownloadedModels()
   }
 
   func useSampleMarkdown() {
@@ -173,6 +216,27 @@ final class AppState: ObservableObject {
       maxCharsPerChunk: maxCharsPerChunk,
       tokenMarkerWrapper: tokenMarkerWrapper
     )
+  }
+
+  private func isLanguageModelDownloaded(_ language: Language) -> Bool {
+    modelStatuses.contains { status in
+      status.source == builtInModelLanguage && status.target == language && status.isDownloaded
+    }
+  }
+
+  private func syncLanguageSelectionsToDownloadedModels() {
+    let options = languageSelectionOptions
+    guard let fallback = options.first else {
+      return
+    }
+
+    if !options.contains(sourceLanguage) {
+      sourceLanguage = fallback
+    }
+
+    if !options.contains(targetLanguage) {
+      targetLanguage = fallback
+    }
   }
 
   private static func defaultModelStatuses(

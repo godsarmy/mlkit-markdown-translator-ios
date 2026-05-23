@@ -49,8 +49,16 @@ struct TranslatorView: View {
 
   private var languageControls: some View {
     VStack(alignment: .leading, spacing: 8) {
-      LanguagePicker(title: "Source", selection: $appState.sourceLanguage)
-      LanguagePicker(title: "Target", selection: $appState.targetLanguage)
+      LanguagePicker(
+        title: "Source",
+        languages: appState.languageSelectionOptions,
+        selection: $appState.sourceLanguage
+      )
+      LanguagePicker(
+        title: "Target",
+        languages: appState.languageSelectionOptions,
+        selection: $appState.targetLanguage
+      )
 
       Button {
         appState.swapLanguages()
