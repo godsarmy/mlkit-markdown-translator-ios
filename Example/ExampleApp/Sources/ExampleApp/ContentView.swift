@@ -39,12 +39,10 @@ struct ContentView: View {
         Text("Translated Markdown")
           .font(.headline)
 
-        TextEditor(text: $appState.translatedMarkdown)
-          .font(.body.monospaced())
-          .frame(minHeight: 170)
-          .padding(4)
-          .background(Color.secondary.opacity(0.08))
-          .clipShape(RoundedRectangle(cornerRadius: 10))
+        ReadOnlyTextView(text: appState.translatedMarkdown, placeholder: "No translation yet")
+        .frame(minHeight: 170)
+        .background(Color.secondary.opacity(0.08))
+        .clipShape(RoundedRectangle(cornerRadius: 10))
       }
 
       utilityRow
