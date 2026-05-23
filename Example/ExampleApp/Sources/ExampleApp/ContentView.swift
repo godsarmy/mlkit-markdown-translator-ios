@@ -21,7 +21,7 @@ struct ContentView: View {
         .navigationBarHidden(true)
     }
     .environmentObject(appState)
-    .sheet(isPresented: $showsSourceEditor) {
+    .fullScreenCover(isPresented: $showsSourceEditor) {
       NavigationView {
         SourceMarkdownEditorView(text: $appState.sourceMarkdown)
       }
