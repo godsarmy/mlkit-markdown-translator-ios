@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
+  import UIKit
+#endif
 
 struct ContentView: View {
   @StateObject private var appState = AppState()
@@ -108,15 +111,25 @@ struct ContentView: View {
       Button {
         activeSheet = .compare
       } label: {
-        Label("Compare", systemImage: "rectangle.split.2x1")
+        Image(systemName: "rectangle.split.2x1")
       }
+      .accessibilityLabel("Compare")
       .disabled(appState.translatedMarkdown.isEmpty)
 
       Button {
-        copyToPasteboard(appState.translatedMarkdown)
+        downloadTranslatedMarkdown()
       } label: {
-        Label("Copy", systemImage: "doc.on.doc")
+        Image(systemName: "square.and.arrow.down")
       }
+      .accessibilityLabel("Download translated markdown")
+      .disabled(appState.translatedMarkdown.isEmpty)
+
+      Button {
+        shareTranslatedMarkdown()
+      } label: {
+        Image(systemName: "square.and.arrow.up")
+      }
+      .accessibilityLabel("Share translated markdown")
       .disabled(appState.translatedMarkdown.isEmpty)
     }
     .font(.footnote)
@@ -204,9 +217,33 @@ struct ContentView: View {
     .frame(minHeight: 44)
   }
 
-  private func copyToPasteboard(_ text: String) {
+  private func downloadTranslatedMarkdown() {
     #if canImport(UIKit)
-      UIPasteboard.general.string = text
+      let fileName = "translated-markdown-\(Int(Date().timeIntervalSince1970)).md"
+      let outputURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent(fileName)
+      try? appState.translatedMarkdown.write(to: outputURL, atomically: true, encoding: .utf8)
+    #endif
+  }
+
+  private func shareTranslatedMarkdown() {
+    #if canImport(UIKit)
+      let activityVC = UIActivityViewController(activityItems: [appState.translatedMarkdown], applicationActivities: nil)
+      topViewController()?.present(activityVC, animated: true)
+    #endif
+  }
+
+  private func topViewController() -> UIViewController? {
+    #if canImport(UIKit)
+      let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+      let keyWindow = scenes.flatMap(\.windows).first { $0.isKeyWindow }
+      var top = keyWindow?.rootViewController
+      while let presented = top?.presentedViewController {
+        top = presented
+      }
+      return top
+    #else
+      return nil
     #endif
   }
 }
