@@ -3,6 +3,7 @@ import SwiftUI
 struct ContentView: View {
   @StateObject private var appState = AppState()
   @State private var activeSheet: MainSheet?
+  @State private var showsExplainView = false
 
   var body: some View {
     NavigationView {
@@ -51,6 +52,19 @@ struct ContentView: View {
       statusBar
     }
     .padding()
+    .background(explainNavigationLink)
+  }
+
+  private var explainNavigationLink: some View {
+    NavigationLink(
+      destination: ExplainMarkdownView()
+        .environmentObject(appState)
+        .navigationBarHidden(false),
+      isActive: $showsExplainView
+    ) {
+      EmptyView()
+    }
+    .hidden()
   }
 
   private var topBar: some View {
@@ -139,7 +153,7 @@ struct ContentView: View {
       Button {
         Task {
           await appState.explain()
-          activeSheet = .explain
+          showsExplainView = true
         }
       } label: {
         Text(appState.isWorking ? "Working…" : "Explain")
@@ -201,7 +215,6 @@ private enum MainSheet: String, Identifiable {
   case advancedParameters
   case manageModels
   case help
-  case explain
   case compare
   case samples
 
@@ -216,8 +229,6 @@ private enum MainSheet: String, Identifiable {
       ModelManagementView()
     case .help:
       HelpView()
-    case .explain:
-      ExplainMarkdownView()
     case .compare:
       SideBySideCompareView()
     case .samples:

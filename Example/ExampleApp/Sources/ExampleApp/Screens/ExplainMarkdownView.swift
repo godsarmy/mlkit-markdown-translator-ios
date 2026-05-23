@@ -6,88 +6,100 @@ struct ExplainMarkdownView: View {
 
   var body: some View {
     ScrollView {
-      VStack(alignment: .leading, spacing: 16) {
-        MarkdownEditor(title: "Markdown to Explain", text: $appState.sourceMarkdown)
+      VStack(alignment: .leading, spacing: 10) {
+        Text("Explain markdown result")
+          .font(.title3.bold())
 
-        Button(appState.isWorking ? "Working…" : "Explain Markdown") {
-          Task { await appState.explain() }
+        if appState.isWorking {
+          HStack(spacing: 8) {
+            ProgressView()
+            Text("Preparing explain result…")
+              .foregroundColor(.secondary)
+          }
+          .padding(.top, 2)
         }
-        .buttonStyle(.borderedProminent)
-        .disabled(appState.isWorking || appState.sourceMarkdown.isEmpty)
+
+        if let error = appState.errorMessage {
+          Text("Explain failed: \(error)")
+            .foregroundColor(.red)
+            .padding(.top, 2)
+        }
 
         if let result = appState.explainResult {
-          explanation(result)
+          explainResultView(result)
         } else {
-          Text("Run Explain Markdown to inspect tokens, chunks, and protected segments.")
+          Text("No explain result available.")
             .foregroundColor(.secondary)
+            .padding(.top, 10)
         }
-
-        StatusBanner(message: appState.statusMessage, error: appState.errorMessage)
       }
       .padding()
     }
     .navigationTitle("Explain")
-  }
-
-  private func explanation(_ result: ExplainMarkdownResult) -> some View {
-    VStack(alignment: .leading, spacing: 16) {
-      GroupBox("Summary") {
-        VStack(alignment: .leading) {
-          Text("Mode: \(result.mode.rawValue)")
-          Text("Chunks: \(result.chunks.count)")
-          Text("Tokens: \(result.tokens.count)")
-          Text("Protected segments: \(result.protectedSegments.count)")
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-      }
-
-      MarkdownPreview(
-        title: "Prepared Markdown", markdown: result.preparedMarkdown, rendered: false)
-
-      GroupBox("Tokens") {
-        VStack(alignment: .leading, spacing: 8) {
-          ForEach(result.tokens, id: \.id) { token in
-            VStack(alignment: .leading) {
-              Text("\(token.id) · \(token.type.rawValue)")
-                .font(.caption)
-                .foregroundColor(.secondary)
-              Text(token.text)
-                .font(.body.monospaced())
-            }
-          }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-      }
-
-      GroupBox("Chunks") {
-        VStack(alignment: .leading, spacing: 8) {
-          ForEach(result.chunks, id: \.id) { chunk in
-            VStack(alignment: .leading) {
-              Text(chunk.id)
-                .font(.caption)
-                .foregroundColor(.secondary)
-              Text(chunk.text)
-                .font(.body.monospaced())
-            }
-          }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-      }
-
-      GroupBox("Protected Segments") {
-        VStack(alignment: .leading, spacing: 8) {
-          ForEach(result.protectedSegments, id: \.id) { segment in
-            VStack(alignment: .leading) {
-              Text("\(segment.id) · \(segment.reason)")
-                .font(.caption)
-                .foregroundColor(.secondary)
-              Text(segment.text)
-                .font(.body.monospaced())
-            }
-          }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+    .navigationBarTitleDisplayMode(.inline)
+    .task {
+      if appState.explainResult == nil && !appState.sourceMarkdown.isEmpty {
+        await appState.explain()
       }
     }
+  }
+
+  private func explainResultView(_ result: ExplainMarkdownResult) -> some View {
+    VStack(alignment: .leading, spacing: 10) {
+      valueSection(label: "Processing mode", value: result.mode.rawValue)
+      valueSection(
+        label: "Counts",
+        value:
+          "tokens: \(result.tokens.count) • chunks: \(result.chunks.count) • protected: \(result.protectedSegments.count)"
+      )
+      boxedSection(label: "Prepared markdown", value: result.preparedMarkdown)
+      boxedSection(label: "Chunks", value: formatChunks(result.chunks))
+      boxedSection(label: "Tokens", value: formatTokens(result.tokens))
+      boxedSection(label: "Protected segments", value: formatProtectedSegments(result.protectedSegments))
+    }
+    .padding(.top, 4)
+  }
+
+  private func valueSection(label: String, value: String) -> some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Text(label)
+        .foregroundColor(.secondary)
+      Text(value)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .padding(.top, 4)
+  }
+
+  private func boxedSection(label: String, value: String) -> some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Text(label)
+        .foregroundColor(.secondary)
+      ReadOnlyTextView(text: value, placeholder: "(none)")
+        .frame(minHeight: 96)
+        .background(Color.secondary.opacity(0.08))
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+    }
+    .padding(.top, 4)
+  }
+
+  private func formatChunks(_ chunks: [ExplainChunk]) -> String {
+    guard !chunks.isEmpty else { return "(none)" }
+    return chunks.enumerated().map { index, chunk in
+      "#\(index) • len=\(chunk.text.count) • tokenIds=\(chunk.tokenIDs)\n\(chunk.text)"
+    }.joined(separator: "\n\n")
+  }
+
+  private func formatTokens(_ tokens: [ExplainToken]) -> String {
+    guard !tokens.isEmpty else { return "(none)" }
+    return tokens.map { token in
+      "\(token.type.rawValue) • id=\(token.id)\n\(token.text)"
+    }.joined(separator: "\n\n")
+  }
+
+  private func formatProtectedSegments(_ protectedSegments: [ExplainProtectedSegment]) -> String {
+    guard !protectedSegments.isEmpty else { return "(none)" }
+    return protectedSegments.map { segment in
+      "\(segment.id) • \(segment.reason)\n\(segment.text)"
+    }.joined(separator: "\n\n")
   }
 }
