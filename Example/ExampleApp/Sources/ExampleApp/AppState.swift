@@ -95,6 +95,10 @@ final class AppState: ObservableObject {
     downloadedModelLanguages
   }
 
+  var selectedSampleTitle: String {
+    SampleMarkdown.samples.first { $0.id == selectedSampleID }?.title ?? "Samples"
+  }
+
   func translate() async {
     await runWork(status: "Translation complete") {
       let result = try await translator.translateMarkdown(

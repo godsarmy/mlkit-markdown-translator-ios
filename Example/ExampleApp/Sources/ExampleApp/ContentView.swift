@@ -126,7 +126,7 @@ struct ContentView: View {
       Button {
         activeSheet = .samples
       } label: {
-        Label("Samples", systemImage: "doc.text")
+        Label(appState.selectedSampleTitle, systemImage: "doc.text")
           .lineLimit(1)
       }
 
