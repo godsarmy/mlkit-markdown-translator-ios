@@ -11,6 +11,7 @@ struct ContentView: View {
   @StateObject private var appState = AppState()
   @State private var activeSheet: MainSheet?
   @State private var showsExplainView = false
+  @State private var showsCompareView = false
   @State private var showsDownloadExporter = false
 
   var body: some View {
@@ -22,6 +23,12 @@ struct ContentView: View {
     .sheet(item: $activeSheet) { sheet in
       NavigationView {
         sheet.content
+          .environmentObject(appState)
+      }
+    }
+    .fullScreenCover(isPresented: $showsCompareView) {
+      NavigationView {
+        SideBySideCompareView()
           .environmentObject(appState)
       }
     }
@@ -120,7 +127,7 @@ struct ContentView: View {
       Spacer()
 
       Button {
-        activeSheet = .compare
+        showsCompareView = true
       } label: {
         Image(systemName: "rectangle.split.2x1")
       }
@@ -284,7 +291,6 @@ private enum MainSheet: String, Identifiable {
   case advancedParameters
   case manageModels
   case help
-  case compare
   case samples
 
   var id: String { rawValue }
@@ -298,8 +304,6 @@ private enum MainSheet: String, Identifiable {
       ModelManagementView()
     case .help:
       HelpView()
-    case .compare:
-      SideBySideCompareView()
     case .samples:
       SamplePickerView()
     }

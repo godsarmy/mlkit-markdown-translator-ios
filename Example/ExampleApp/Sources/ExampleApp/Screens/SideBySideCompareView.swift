@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SideBySideCompareView: View {
   @EnvironmentObject private var appState: AppState
+  @Environment(\.dismiss) private var dismiss
   @State private var showsLineNumbers = false
 
   var body: some View {
@@ -32,6 +33,14 @@ struct SideBySideCompareView: View {
       Spacer()
     }
     .navigationTitle("Compare")
+    .navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      ToolbarItem(placement: .navigationBarLeading) {
+        Button("Close") {
+          dismiss()
+        }
+      }
+    }
   }
 
   private func comparePanel(title: String, markdown: String, rendered: Bool) -> some View {
