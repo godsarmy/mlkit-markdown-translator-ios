@@ -7,9 +7,6 @@ struct ExplainMarkdownView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 10) {
-        Text("Explain markdown result")
-          .font(.title3.bold())
-
         if appState.isWorking {
           HStack(spacing: 8) {
             ProgressView()
@@ -35,7 +32,7 @@ struct ExplainMarkdownView: View {
       }
       .padding()
     }
-    .navigationTitle("Explain")
+    .navigationTitle("Explain translation plan")
     .navigationBarTitleDisplayMode(.inline)
     .task {
       if appState.explainResult == nil && !appState.sourceMarkdown.isEmpty {
