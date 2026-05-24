@@ -6,6 +6,8 @@ import SwiftUI
   import WebKit
 
   struct RenderedMarkdownView: UIViewRepresentable {
+    @Environment(\.colorScheme) private var colorScheme
+
     let markdown: String
     let placeholder: String
 
@@ -25,15 +27,23 @@ import SwiftUI
       let isPlaceholder = markdown.isEmpty
       let source = isPlaceholder ? placeholder : markdown
       webView.loadHTMLString(
-        MarkdownHtmlRenderer.render(source, isPlaceholder: isPlaceholder),
+        MarkdownHtmlRenderer.render(
+          source,
+          isPlaceholder: isPlaceholder,
+          isDarkMode: colorScheme == .dark
+        ),
         baseURL: nil
       )
     }
   }
 
   private enum MarkdownHtmlRenderer {
-    static func render(_ markdown: String, isPlaceholder: Bool = false) -> String {
-      wrapHtmlDocument(body: markdownToHtml(markdown), isPlaceholder: isPlaceholder)
+    static func render(_ markdown: String, isPlaceholder: Bool = false, isDarkMode: Bool) -> String {
+      wrapHtmlDocument(
+        body: markdownToHtml(markdown),
+        isPlaceholder: isPlaceholder,
+        theme: MarkdownRenderTheme(isDarkMode: isDarkMode)
+      )
     }
 
     private static func markdownToHtml(_ markdown: String) -> String {
@@ -228,7 +238,11 @@ import SwiftUI
         .replacingOccurrences(of: "\"", with: "&quot;")
     }
 
-    private static func wrapHtmlDocument(body: String, isPlaceholder: Bool) -> String {
+    private static func wrapHtmlDocument(
+      body: String,
+      isPlaceholder: Bool,
+      theme: MarkdownRenderTheme
+    ) -> String {
       """
       <!doctype html>
       <html>
@@ -238,7 +252,7 @@ import SwiftUI
         <meta name="color-scheme" content="light dark">
         <style>
           html, body {
-            color: \(isPlaceholder ? "#8E8E93" : "#1C1C1E");
+            color: \(isPlaceholder ? theme.placeholderText : theme.text);
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             font-size: 15px;
             line-height: 1.6;
@@ -264,30 +278,30 @@ import SwiftUI
           blockquote {
             margin-left: 0;
             padding: 0.2em 0 0.2em 0.9em;
-            border-left: 3px solid #C7C7CC;
+            border-left: 3px solid \(theme.border);
             opacity: 0.95;
           }
-          a { color: #007AFF; text-decoration: none; }
+          a { color: \(theme.link); text-decoration: none; }
           code {
             white-space: pre-wrap;
-            background: #F2F2F7;
-            color: #3A3A3C;
+            background: \(theme.codeBackground);
+            color: \(theme.codeText);
             border-radius: 6px;
             padding: 0.15em 0.35em;
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
           }
           pre {
-            background: #F2F2F7;
+            background: \(theme.codeBackground);
             border-radius: 8px;
             padding: 10px;
             overflow-x: auto;
           }
           pre code { padding: 0; background: transparent; }
           table { border-collapse: collapse; width: 100%; display: block; overflow-x: auto; }
-          th, td { border: 1px solid #C7C7CC; padding: 6px 8px; text-align: left; }
-          th { background: #F2F2F7; }
+          th, td { border: 1px solid \(theme.border); padding: 6px 8px; text-align: left; }
+          th { background: \(theme.tableHeaderBackground); }
           img { max-width: 100%; height: auto; }
-          hr { border: 0; border-top: 1px solid #C7C7CC; margin: 1em 0; }
+          hr { border: 0; border-top: 1px solid \(theme.border); margin: 1em 0; }
         </style>
       </head>
       <body>
@@ -295,6 +309,36 @@ import SwiftUI
       </body>
       </html>
       """
+    }
+  }
+
+  private struct MarkdownRenderTheme {
+    let text: String
+    let placeholderText: String
+    let link: String
+    let border: String
+    let codeBackground: String
+    let codeText: String
+    let tableHeaderBackground: String
+
+    init(isDarkMode: Bool) {
+      if isDarkMode {
+        text = "#F2F2F7"
+        placeholderText = "#8E8E93"
+        link = "#0A84FF"
+        border = "#48484A"
+        codeBackground = "#2C2C2E"
+        codeText = "#F2F2F7"
+        tableHeaderBackground = "#2C2C2E"
+      } else {
+        text = "#1C1C1E"
+        placeholderText = "#8E8E93"
+        link = "#007AFF"
+        border = "#C7C7CC"
+        codeBackground = "#F2F2F7"
+        codeText = "#3A3A3C"
+        tableHeaderBackground = "#F2F2F7"
+      }
     }
   }
 
