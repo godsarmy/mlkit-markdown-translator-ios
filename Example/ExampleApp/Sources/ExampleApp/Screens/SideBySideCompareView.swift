@@ -4,26 +4,20 @@ struct SideBySideCompareView: View {
   @EnvironmentObject private var appState: AppState
   @Environment(\.dismiss) private var dismiss
   @State private var showsLineNumbers = false
+  @State private var showsControls = true
+  @State private var hideControlsTask: Task<Void, Never>?
 
   var body: some View {
     VStack(spacing: 8) {
-      HStack {
-        Toggle("Lines", isOn: $showsLineNumbers)
-        Toggle("Rendered", isOn: $appState.showsRenderedMarkdown)
-        Spacer()
-      }
-      .font(.footnote)
-      .padding(.horizontal)
-
       HStack(alignment: .top, spacing: 12) {
         comparePanel(
-          title: "Original",
+          title: "Source markdown",
           markdown: appState.sourceMarkdown,
           rendered: appState.showsRenderedMarkdown
         )
 
         comparePanel(
-          title: "Translated",
+          title: "Translated markdown",
           markdown: appState.translatedMarkdown,
           rendered: appState.showsRenderedMarkdown
         )
@@ -32,19 +26,91 @@ struct SideBySideCompareView: View {
 
       Spacer()
     }
-    .navigationTitle("Compare")
-    .navigationBarTitleDisplayMode(.inline)
+    .contentShape(Rectangle())
+    .simultaneousGesture(
+      TapGesture().onEnded {
+        showControlsTemporarily()
+      }
+    )
+    .overlay(alignment: .topTrailing) {
+      compareControls
+        .padding(.top, 10)
+        .padding(.trailing, 14)
+    }
+    .navigationBarHidden(true)
     .onAppear {
       OrientationManager.lockToLandscape()
+      showControlsTemporarily()
     }
     .onDisappear {
+      hideControlsTask?.cancel()
+      hideControlsTask = nil
       OrientationManager.lockToPortrait()
     }
-    .toolbar {
-      ToolbarItem(placement: .navigationBarLeading) {
-        Button("Close") {
-          dismiss()
+  }
+
+  private var compareControls: some View {
+    HStack(spacing: 10) {
+      if !appState.showsRenderedMarkdown {
+        iconControl(
+          systemName: showsLineNumbers ? "number.circle.fill" : "number.circle",
+          isActive: showsLineNumbers,
+          accessibilityLabel: showsLineNumbers ? "Hide line numbers" : "Show line numbers"
+        ) {
+          showsLineNumbers.toggle()
+          showControlsTemporarily()
         }
+      }
+
+      iconControl(
+        systemName: appState.showsRenderedMarkdown ? "doc.richtext.fill" : "doc.richtext",
+        isActive: appState.showsRenderedMarkdown,
+        accessibilityLabel: appState.showsRenderedMarkdown
+          ? "Show raw markdown" : "Show rendered markdown"
+      ) {
+        appState.showsRenderedMarkdown.toggle()
+        if appState.showsRenderedMarkdown {
+          showsLineNumbers = false
+        }
+        showControlsTemporarily()
+      }
+
+      iconControl(systemName: "xmark.circle.fill", isActive: false, accessibilityLabel: "Close") {
+        dismiss()
+      }
+    }
+    .padding(8)
+    .background(.ultraThinMaterial)
+    .clipShape(Capsule())
+    .opacity(showsControls ? 1 : 0)
+    .allowsHitTesting(showsControls)
+    .animation(.easeInOut(duration: 0.2), value: showsControls)
+  }
+
+  private func iconControl(
+    systemName: String,
+    isActive: Bool,
+    accessibilityLabel: String,
+    action: @escaping () -> Void
+  ) -> some View {
+    Button(action: action) {
+      Image(systemName: systemName)
+        .font(.title3)
+        .foregroundColor(isActive ? .accentColor : .primary)
+        .frame(width: 32, height: 32)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(accessibilityLabel)
+  }
+
+  private func showControlsTemporarily() {
+    hideControlsTask?.cancel()
+    showsControls = true
+    hideControlsTask = Task {
+      try? await Task.sleep(nanoseconds: 2_400_000_000)
+      guard !Task.isCancelled else { return }
+      await MainActor.run {
+        showsControls = false
       }
     }
   }
