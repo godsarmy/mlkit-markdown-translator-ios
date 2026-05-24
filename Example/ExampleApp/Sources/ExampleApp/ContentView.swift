@@ -55,13 +55,6 @@ struct ContentView: View {
         HStack {
           Text("Source Markdown")
             .font(.headline)
-
-          Spacer()
-
-          Button("Edit") {
-            showsSourceEditor = true
-          }
-          .buttonStyle(.bordered)
         }
 
         markdownPreviewArea(
