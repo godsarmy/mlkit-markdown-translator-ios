@@ -8,8 +8,8 @@ struct SideBySideCompareView: View {
   @State private var hideControlsTask: Task<Void, Never>?
 
   var body: some View {
-    VStack(spacing: 8) {
-      HStack(alignment: .top, spacing: 12) {
+    VStack(spacing: 0) {
+      HStack(alignment: .top, spacing: 1) {
         comparePanel(
           title: "Source markdown",
           markdown: appState.sourceMarkdown,
@@ -22,7 +22,6 @@ struct SideBySideCompareView: View {
           rendered: appState.showsRenderedMarkdown
         )
       }
-      .padding(.horizontal)
 
       Spacer()
     }
@@ -116,7 +115,7 @@ struct SideBySideCompareView: View {
   }
 
   private func comparePanel(title: String, markdown: String, rendered: Bool) -> some View {
-    VStack(alignment: .leading, spacing: 8) {
+    VStack(alignment: .leading, spacing: 4) {
       Text(title)
         .font(.headline)
         .frame(maxWidth: .infinity, alignment: .center)
@@ -135,7 +134,7 @@ struct SideBySideCompareView: View {
             RenderedMarkdownView(markdown: markdown, placeholder: "No content")
               .frame(maxWidth: .infinity, maxHeight: .infinity)
           }
-          .padding(10)
+          .padding(6)
         } else {
           ScrollView([.horizontal, .vertical]) {
             HStack(alignment: .top, spacing: 8) {
@@ -150,13 +149,13 @@ struct SideBySideCompareView: View {
                 .font(.body.monospaced())
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(10)
+            .padding(6)
           }
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .background(Color.secondary.opacity(0.08))
-      .clipShape(RoundedRectangle(cornerRadius: 8))
+      .clipShape(RoundedRectangle(cornerRadius: 2))
     }
   }
 
