@@ -135,7 +135,7 @@ struct ContentView: View {
       Spacer()
 
       Button {
-        showsCompareView = true
+        presentCompareView()
       } label: {
         Image(systemName: "rectangle.split.2x1")
       }
@@ -266,6 +266,13 @@ struct ContentView: View {
 
   private func downloadTranslatedMarkdown() {
     showsDownloadExporter = true
+  }
+
+  private func presentCompareView() {
+    OrientationManager.lockToLandscape()
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+      showsCompareView = true
+    }
   }
 
   private func shareTranslatedMarkdown() {
