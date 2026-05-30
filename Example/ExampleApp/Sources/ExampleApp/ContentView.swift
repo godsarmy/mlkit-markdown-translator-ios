@@ -9,11 +9,15 @@ import SwiftUI
 
 struct ContentView: View {
   @StateObject private var appState = AppState()
-  @State private var activeSheet: MainSheet?
+  @State private var showsSamplePicker = false
   @State private var showsSourceEditor = false
   @State private var showsExplainView = false
+  @State private var showsAdvancedParametersView = false
+  @State private var showsManageModelsView = false
+  @State private var showsHelpView = false
   @State private var showsCompareView = false
   @State private var showsDownloadExporter = false
+  @State private var showsBottomMenu = false
 
   var body: some View {
     NavigationView {
@@ -26,11 +30,17 @@ struct ContentView: View {
         SourceMarkdownEditorView(text: $appState.sourceMarkdown)
       }
     }
-    .sheet(item: $activeSheet) { sheet in
+    .sheet(isPresented: $showsSamplePicker) {
       NavigationView {
-        sheet.content
+        SamplePickerView()
           .environmentObject(appState)
       }
+    }
+    .sheet(isPresented: $showsBottomMenu) {
+      MainMenuSheet { item in
+        openMenuItem(item)
+      }
+      .compactMenuDetentsIfAvailable()
     }
     .fullScreenCover(isPresented: $showsCompareView) {
       NavigationView {
@@ -48,76 +58,96 @@ struct ContentView: View {
   }
 
   private var mainWorkspace: some View {
-    VStack(spacing: 12) {
-      topBar
+    ZStack {
+      VStack(spacing: 12) {
+        topBar
 
-      VStack(alignment: .leading, spacing: 10) {
-        HStack {
-          Text("Source Markdown")
-            .font(.headline)
+        VStack(alignment: .leading, spacing: 10) {
+          HStack {
+            Text("Source Markdown")
+              .font(.headline)
+          }
+
+          markdownPreviewArea(
+            markdown: appState.sourceMarkdown,
+            placeholder: "No source markdown",
+            editableOnTap: true
+          )
         }
 
-        markdownPreviewArea(
-          markdown: appState.sourceMarkdown,
-          placeholder: "No source markdown",
-          editableOnTap: true
-        )
+        VStack(alignment: .leading, spacing: 10) {
+          Text("Translated Markdown")
+            .font(.headline)
+
+          markdownPreviewArea(
+            markdown: appState.translatedMarkdown,
+            placeholder: "No translation yet",
+            editableOnTap: false
+          )
+        }
+
+        utilityRow
+        languageRow
+        actionRow
+        statusBar
       }
-
-      VStack(alignment: .leading, spacing: 10) {
-        Text("Translated Markdown")
-          .font(.headline)
-
-        markdownPreviewArea(
-          markdown: appState.translatedMarkdown,
-          placeholder: "No translation yet",
-          editableOnTap: false
-        )
-      }
-
-      utilityRow
-      languageRow
-      actionRow
-      statusBar
+      .padding()
+      .background(navigationLinks)
     }
-    .padding()
-    .background(explainNavigationLink)
   }
 
-  private var explainNavigationLink: some View {
-    NavigationLink(
-      destination: ExplainMarkdownView()
-        .environmentObject(appState)
-        .navigationBarHidden(false),
-      isActive: $showsExplainView
-    ) {
-      EmptyView()
+  private var navigationLinks: some View {
+    Group {
+      NavigationLink(
+        destination: ExplainMarkdownView()
+          .environmentObject(appState)
+          .navigationBarHidden(false),
+        isActive: $showsExplainView
+      ) {
+        EmptyView()
+      }
+
+      NavigationLink(
+        destination: TranslationOptionsView()
+          .environmentObject(appState),
+        isActive: $showsAdvancedParametersView
+      ) {
+        EmptyView()
+      }
+
+      NavigationLink(
+        destination: ModelManagementView()
+          .environmentObject(appState),
+        isActive: $showsManageModelsView
+      ) {
+        EmptyView()
+      }
+
+      NavigationLink(
+        destination: HelpView()
+          .environmentObject(appState),
+        isActive: $showsHelpView
+      ) {
+        EmptyView()
+      }
     }
     .hidden()
   }
 
   private var topBar: some View {
     HStack(spacing: 10) {
-      Menu {
-        Button("Advanced Parameters") {
-          activeSheet = .advancedParameters
-        }
-
-        Button("Manage Language Models") {
-          activeSheet = .manageModels
-        }
-
-        Button("Help & Feedback") {
-          activeSheet = .help
-        }
+      Button {
+        showsBottomMenu = true
       } label: {
         Image(systemName: "line.3.horizontal")
           .font(.title3)
           .frame(width: 36, height: 36)
       }
+      .buttonStyle(.plain)
 
       Button {
-        activeSheet = .samples
+        closeBottomMenu()
+        showsSamplePicker = true
       } label: {
         Label(appState.selectedSampleTitle, systemImage: "doc.text")
           .lineLimit(1)
@@ -269,6 +299,7 @@ struct ContentView: View {
   }
 
   private func presentCompareView() {
+    closeBottomMenu()
     OrientationManager.lockToLandscape()
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
       showsCompareView = true
@@ -276,6 +307,7 @@ struct ContentView: View {
   }
 
   private func shareTranslatedMarkdown() {
+    closeBottomMenu()
     #if canImport(UIKit)
       let activityVC = UIActivityViewController(
         activityItems: [appState.translatedMarkdown], applicationActivities: nil)
@@ -295,6 +327,88 @@ struct ContentView: View {
     #else
       return nil
     #endif
+  }
+
+  private func openMenuItem(_ item: MainMenuItem) {
+    closeBottomMenu()
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+      switch item {
+      case .advancedParameters:
+        showsAdvancedParametersView = true
+      case .manageModels:
+        showsManageModelsView = true
+      case .help:
+        showsHelpView = true
+      }
+    }
+  }
+
+  private func closeBottomMenu() {
+    showsBottomMenu = false
+  }
+}
+
+private struct MainMenuSheet: View {
+  let onSelect: (MainMenuItem) -> Void
+  @Environment(\.dismiss) private var dismiss
+
+  var body: some View {
+    NavigationView {
+      List {
+        Section {
+          menuRow(title: "Advanced Parameters", icon: "slider.horizontal.3") {
+            dismiss()
+            onSelect(.advancedParameters)
+          }
+
+          menuRow(title: "Manage Language Models", icon: "square.stack.3d.up") {
+            dismiss()
+            onSelect(.manageModels)
+          }
+
+          menuRow(title: "Help & Feedback", icon: "questionmark.circle") {
+            dismiss()
+            onSelect(.help)
+          }
+        }
+      }
+      .listStyle(.insetGrouped)
+      .navigationTitle("Menu")
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .topBarTrailing) {
+          Button("X") { dismiss() }
+        }
+      }
+      .navigationViewStyle(.stack)
+    }
+  }
+
+  private func menuRow(title: String, icon: String, action: @escaping () -> Void) -> some View {
+    Button(action: action) {
+      HStack(spacing: 12) {
+        Image(systemName: icon)
+          .foregroundColor(.accentColor)
+        Text(title)
+          .foregroundColor(.primary)
+        Spacer()
+        Image(systemName: "chevron.right")
+          .font(.footnote)
+          .foregroundColor(.secondary)
+      }
+      .padding(12)
+      .background(
+        RoundedRectangle(cornerRadius: 12)
+          .fill(Color(.secondarySystemBackground))
+      )
+      .overlay(
+        RoundedRectangle(cornerRadius: 12)
+          .stroke(Color(.separator).opacity(0.4), lineWidth: 1)
+      )
+    }
+    .buttonStyle(.plain)
+    .listRowInsets(.init(top: 6, leading: 0, bottom: 6, trailing: 0))
+    .listRowBackground(Color.clear)
   }
 }
 
@@ -323,25 +437,21 @@ extension UTType {
   }
 }
 
-private enum MainSheet: String, Identifiable {
+private enum MainMenuItem {
   case advancedParameters
   case manageModels
   case help
-  case samples
+}
 
-  var id: String { rawValue }
-
+extension View {
   @ViewBuilder
-  var content: some View {
-    switch self {
-    case .advancedParameters:
-      TranslationOptionsView()
-    case .manageModels:
-      ModelManagementView()
-    case .help:
-      HelpView()
-    case .samples:
-      SamplePickerView()
+  fileprivate func compactMenuDetentsIfAvailable() -> some View {
+    if #available(iOS 16.0, *) {
+      self
+        .presentationDetents([.height(300)])
+        .presentationDragIndicator(.visible)
+    } else {
+      self
     }
   }
 }
