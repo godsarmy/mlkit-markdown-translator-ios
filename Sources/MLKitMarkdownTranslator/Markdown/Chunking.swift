@@ -294,22 +294,11 @@ public struct MarkdownPreparation {
         fallbackPlaceholders: fallback.placeholders
       )
     }
-    let protectedSegments =
-      tokens
-      .filter { $0.kind == .protected }
-      .map { token in
-        ExplainProtectedSegment(
-          id: token.id.rawValue,
-          text: token.text,
-          reason: "Protected token"
-        )
-      }
-
     return MarkdownPreparation(
       preparedMarkdown: normalized,
       tokens: tokens,
       chunks: chunkResult.chunks,
-      protectedSegments: protectedSegments,
+      protectedSegments: [],
       markerCollisionDetected: chunkResult.markerCollisionDetected,
       processingMode: .astTokenStream,
       fallbackPlaceholders: []

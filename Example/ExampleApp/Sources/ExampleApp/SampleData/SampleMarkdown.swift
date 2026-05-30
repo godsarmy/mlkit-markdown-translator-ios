@@ -39,9 +39,21 @@ enum SampleMarkdown {
     }
 
     do {
-      return try String(contentsOf: url, encoding: .utf8)
+      return try String(contentsOf: url, encoding: .utf8).removingFinalLineTerminator()
     } catch {
       return "# \(sample.title)\n\nUnable to read bundled sample markdown."
     }
+  }
+}
+
+extension String {
+  fileprivate func removingFinalLineTerminator() -> String {
+    if hasSuffix("\r\n") {
+      return String(dropLast(2))
+    }
+    if hasSuffix("\n") || hasSuffix("\r") {
+      return String(dropLast())
+    }
+    return self
   }
 }

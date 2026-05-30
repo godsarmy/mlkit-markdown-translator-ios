@@ -1,4 +1,5 @@
 import Foundation
+import Markdown
 
 /// Responsible for splitting markdown text into a deterministic stream of tokens.
 public final class MarkdownTokenizer {
@@ -10,244 +11,196 @@ public final class MarkdownTokenizer {
     options: MarkdownTranslationOptions = .init(sourceLanguage: "en", targetLanguage: "es")
   ) -> [Token] {
     let normalized = MarkdownPreprocessor.normalizeLineEndings(markdown)
-    let lines = normalized.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-    var builder = TokenBuilder()
-    var inFencedCode = false
+    let document = Document(parsing: normalized)
+    let lineIndex = UTF8LineIndex(normalized)
+    var collector = ASTSpanCollector(source: normalized, lineIndex: lineIndex, options: options)
+    let spans = collector.visit(document)
+    return TokenStreamBuilder(source: normalized, spans: spans, options: options).build()
+  }
+}
 
-    for (index, line) in lines.enumerated() {
-      processLine(line, builder: &builder, inFencedCode: &inFencedCode, options: options)
-      if options.preserveNewlines, index < lines.count - 1 {
-        builder.append(kind: .structural, text: "\n")
-      }
+private enum ASTSpanKind {
+  case translatable
+  case protected
+}
+
+private struct ASTSpan {
+  let kind: ASTSpanKind
+  let range: Range<Int>
+}
+
+private struct ASTSpanCollector: MarkupVisitor {
+  typealias Result = [ASTSpan]
+
+  let source: String
+  let lineIndex: UTF8LineIndex
+  let options: MarkdownTranslationOptions
+
+  mutating func defaultVisit(_ markup: Markup) -> [ASTSpan] {
+    var spans: [ASTSpan] = []
+    for child in markup.children {
+      spans.append(contentsOf: visit(child))
+    }
+    return spans
+  }
+
+  mutating func visitText(_ text: Text) -> [ASTSpan] {
+    span(kind: .translatable, range: text.range)
+  }
+
+  mutating func visitInlineCode(_ inlineCode: InlineCode) -> [ASTSpan] {
+    span(kind: .protected, range: inlineCode.range)
+  }
+
+  mutating func visitCodeBlock(_ codeBlock: CodeBlock) -> [ASTSpan] {
+    span(kind: .protected, range: codeBlock.range)
+  }
+
+  mutating func visitInlineHTML(_ inlineHTML: InlineHTML) -> [ASTSpan] {
+    span(kind: .protected, range: inlineHTML.range)
+  }
+
+  mutating func visitHTMLBlock(_ htmlBlock: HTMLBlock) -> [ASTSpan] {
+    span(kind: .protected, range: htmlBlock.range)
+  }
+
+  mutating func visitLink(_ link: Link) -> [ASTSpan] {
+    var spans = defaultVisit(link)
+    if options.protectAutolinks, isAutolink(link), let range = link.range {
+      spans.append(contentsOf: span(kind: .protected, range: range))
+    }
+    return spans
+  }
+
+  private func isAutolink(_ link: Link) -> Bool {
+    guard link.childCount == 1,
+      let destination = link.destination,
+      let text = link.child(at: 0) as? Text
+    else {
+      return false
+    }
+    return text.string == destination
+  }
+
+  private func span(kind: ASTSpanKind, range: SourceRange?) -> [ASTSpan] {
+    guard let range else {
+      return []
+    }
+    return [ASTSpan(kind: kind, range: lineIndex.absoluteUTF8Range(of: range))]
+  }
+}
+
+private struct TokenStreamBuilder {
+  let source: String
+  let spans: [ASTSpan]
+  let options: MarkdownTranslationOptions
+
+  func build() -> [Token] {
+    let normalizedSpans = mergeSortedSpans(spans + escapedMarkdownSpans())
+    var boundaries = Set<Int>()
+    boundaries.insert(0)
+    boundaries.insert(source.utf8.count)
+    for span in normalizedSpans {
+      boundaries.insert(span.range.lowerBound)
+      boundaries.insert(span.range.upperBound)
     }
 
+    let sortedBoundaries = boundaries.sorted()
+    var builder = TokenBuilder()
+    for index in 0..<(sortedBoundaries.count - 1) {
+      let start = sortedBoundaries[index]
+      let end = sortedBoundaries[index + 1]
+      guard end > start, let text = source.substring(utf8Offsets: start..<end) else {
+        continue
+      }
+      builder.append(kind: tokenKind(for: start..<end, spans: normalizedSpans), text: text)
+    }
     return builder.tokens
   }
 
-  private func processLine(
-    _ line: String, builder: inout TokenBuilder, inFencedCode: inout Bool,
-    options: MarkdownTranslationOptions
-  ) {
-    let trimmed = line.trimmingCharacters(in: .whitespaces)
-    let isFenceLine = trimmed.hasPrefix("```")
-
-    if isFenceLine {
-      builder.append(kind: .protected, text: line)
-      inFencedCode.toggle()
-      return
+  private func tokenKind(for range: Range<Int>, spans: [ASTSpan]) -> TokenKind {
+    if spans.contains(where: { $0.kind == .protected && range.isCovered(by: $0.range) }) {
+      return .protected
     }
-
-    if inFencedCode {
-      builder.append(kind: .protected, text: line)
-      return
+    if spans.contains(where: { $0.kind == .translatable && range.isCovered(by: $0.range) }) {
+      return .translatable
     }
-
-    var remainder = line
-    if options.preserveBlockquotes {
-      remainder = consumeBlockquotePrefix(from: remainder, builder: &builder)
-    }
-    remainder = consumeHeadingPrefix(from: remainder, builder: &builder)
-    if options.preserveListPrefixes {
-      remainder = consumeListPrefix(from: remainder, builder: &builder)
-    }
-
-    if !remainder.isEmpty {
-      tokenizeInlineText(remainder, builder: &builder, options: options)
-    }
+    return .structural
   }
 
-  private func consumeBlockquotePrefix(from line: String, builder: inout TokenBuilder) -> String {
-    var index = line.startIndex
-    var structuralRangeEnd = index
-    var seen = false
-
-    while structuralRangeEnd < line.endIndex {
-      let character = line[structuralRangeEnd]
-      if character == ">" {
-        seen = true
-        structuralRangeEnd = line.index(after: structuralRangeEnd)
-        if structuralRangeEnd < line.endIndex, line[structuralRangeEnd].isWhitespace {
-          structuralRangeEnd = line.index(after: structuralRangeEnd)
-        }
-      } else {
-        break
-      }
-      index = structuralRangeEnd
-    }
-
-    if seen {
-      let prefix = String(line[line.startIndex..<index])
-      builder.append(kind: .structural, text: prefix)
-      return String(line[index...])
-    }
-
-    return line
-  }
-
-  private func consumeHeadingPrefix(from line: String, builder: inout TokenBuilder) -> String {
-    var index = line.startIndex
-    var marker = ""
-    while index < line.endIndex, line[index] == "#", marker.count < 6 {
-      marker.append("#")
-      index = line.index(after: index)
-    }
-
-    if marker.isEmpty {
-      return line
-    }
-
-    var trailingWhitespace = ""
-    while index < line.endIndex, line[index].isWhitespace {
-      trailingWhitespace.append(line[index])
-      index = line.index(after: index)
-    }
-
-    let prefix = marker + trailingWhitespace
-    builder.append(kind: .structural, text: prefix)
-    return String(line[index...])
-  }
-
-  private func consumeListPrefix(from line: String, builder: inout TokenBuilder) -> String {
-    var index = line.startIndex
-    var structural = ""
-
-    while index < line.endIndex, line[index].isWhitespace {
-      structural.append(line[index])
-      index = line.index(after: index)
-    }
-
-    guard index < line.endIndex, ["-", "+", "*"].contains(line[index]) else {
-      return line
-    }
-
-    structural.append(line[index])
-    index = line.index(after: index)
-
-    if index < line.endIndex, line[index].isWhitespace {
-      structural.append(line[index])
-      index = line.index(after: index)
-    }
-
-    builder.append(kind: .structural, text: structural)
-    return String(line[index...])
-  }
-
-  private func tokenizeInlineText(
-    _ text: String, builder: inout TokenBuilder, options: MarkdownTranslationOptions
-  ) {
-    var current = ""
-    var index = text.startIndex
-    var inInlineCode = false
-
-    while index < text.endIndex {
-      let character = text[index]
-      if character == "`" {
-        if inInlineCode {
-          current.append(character)
-          builder.append(kind: .protected, text: current)
-          current = ""
-          inInlineCode = false
-          index = text.index(after: index)
-        } else {
-          if !current.isEmpty {
-            tokenizeTranslatableSegment(current, builder: &builder, options: options)
-            current = ""
-          }
-          inInlineCode = true
-          current.append(character)
-          index = text.index(after: index)
-        }
-      } else {
-        current.append(character)
-        index = text.index(after: index)
-      }
-    }
-
-    guard !current.isEmpty else {
-      return
-    }
-
-    if inInlineCode {
-      builder.append(kind: .protected, text: current)
-    } else {
-      tokenizeTranslatableSegment(current, builder: &builder, options: options)
-    }
-  }
-
-  private func tokenizeTranslatableSegment(
-    _ text: String, builder: inout TokenBuilder, options: MarkdownTranslationOptions
-  ) {
-    var index = text.startIndex
-    var buffer = ""
-
-    func flushBuffer() {
-      if !buffer.isEmpty {
-        builder.append(kind: .translatable, text: buffer)
-        buffer = ""
-      }
-    }
-
-    while index < text.endIndex {
-      let character = text[index]
-      if character == "[" {
-        if let link = parseLink(from: text, start: index) {
-          flushBuffer()
-          builder.append(kind: .structural, text: "[")
-          builder.append(kind: .translatable, text: link.label)
-          builder.append(kind: .structural, text: "]")
-          builder.append(kind: .structural, text: "(")
-          builder.append(kind: .protected, text: link.url)
-          builder.append(kind: .structural, text: ")")
-          index = link.endIndex
-          continue
-        }
-      }
-
-      if character == "\\",
-        text.index(after: index) < text.endIndex,
-        options.escapedMarkdownCharactersToProtect.contains(text[text.index(after: index)])
+  private func escapedMarkdownSpans() -> [ASTSpan] {
+    let protectedCharacters = Set(escapedCharacters)
+    let bytes = Array(source.utf8)
+    var result: [ASTSpan] = []
+    var index = 0
+    while index < bytes.count - 1 {
+      if bytes[index] == UInt8(ascii: "\\"),
+        let scalar = UnicodeScalar(Int(bytes[index + 1])),
+        protectedCharacters.contains(Character(scalar))
       {
-        flushBuffer()
-        let next = text[text.index(after: index)]
-        builder.append(kind: .protected, text: "\\\(next)")
-        index = text.index(index, offsetBy: 2)
-        continue
+        result.append(ASTSpan(kind: .protected, range: index..<(index + 2)))
+        index += 2
+      } else {
+        index += 1
       }
-
-      buffer.append(character)
-      index = text.index(after: index)
     }
-
-    flushBuffer()
+    return result
   }
 
-  private func parseLink(from text: String, start: String.Index) -> (
-    label: String, url: String, endIndex: String.Index
-  )? {
-    guard text[start] == "[" else {
-      return nil
+  private var escapedCharacters: [Character] {
+    Array(options.escapedMarkdownCharactersToProtect)
+  }
+
+  private func mergeSortedSpans(_ spans: [ASTSpan]) -> [ASTSpan] {
+    let sorted = spans.sorted {
+      if $0.range.lowerBound == $1.range.lowerBound {
+        return $0.range.upperBound < $1.range.upperBound
+      }
+      return $0.range.lowerBound < $1.range.lowerBound
     }
 
-    guard let closingBracket = text[start...].firstIndex(of: "]") else {
-      return nil
+    var merged: [ASTSpan] = []
+    for span in sorted {
+      if let previous = merged.last,
+        previous.kind == span.kind,
+        previous.range.upperBound >= span.range.lowerBound
+      {
+        merged[merged.count - 1] = ASTSpan(
+          kind: previous.kind,
+          range: previous.range.lowerBound..<max(previous.range.upperBound, span.range.upperBound))
+      } else {
+        merged.append(span)
+      }
     }
+    return merged
+  }
+}
 
-    let labelRange = text.index(after: start)..<closingBracket
-    let afterBracket = text.index(after: closingBracket)
-    guard afterBracket < text.endIndex, text[afterBracket] == "(" else {
-      return nil
+private struct UTF8LineIndex {
+  let source: String
+  let lineStarts: [String.UTF8View.Index]
+
+  init(_ source: String) {
+    self.source = source
+    var starts = [source.utf8.startIndex]
+    var index = source.utf8.startIndex
+    while index < source.utf8.endIndex {
+      if source.utf8[index] == 0x0A {
+        starts.append(source.utf8.index(after: index))
+      }
+      index = source.utf8.index(after: index)
     }
+    self.lineStarts = starts
+  }
 
-    let urlStart = text.index(after: afterBracket)
-    guard let closingParen = text[urlStart...].firstIndex(of: ")") else {
-      return nil
-    }
+  func absoluteUTF8Range(of range: SourceRange) -> Range<Int> {
+    absoluteUTF8Offset(of: range.lowerBound)..<absoluteUTF8Offset(of: range.upperBound)
+  }
 
-    let urlRange = urlStart..<closingParen
-    let endIndex = text.index(after: closingParen)
-    let label = String(text[labelRange])
-    let url = String(text[urlRange])
-    return (label: label, url: url, endIndex: endIndex)
+  private func absoluteUTF8Offset(of location: SourceLocation) -> Int {
+    let lineStart = lineStarts[max(location.line - 1, 0)]
+    let index = source.utf8.index(lineStart, offsetBy: location.column - 1)
+    return source.utf8.distance(from: source.utf8.startIndex, to: index)
   }
 }
 
@@ -259,8 +212,42 @@ private struct TokenBuilder {
     guard !text.isEmpty else {
       return
     }
-    let id = idGenerator.nextTokenID()
-    let token = Token(id: id, kind: kind, text: text, order: idGenerator.lastOrder)
+
+    if let previous = tokens.last,
+      previous.kind == kind
+    {
+      let merged = Token(
+        id: previous.id,
+        kind: previous.kind,
+        text: previous.text + text,
+        order: previous.order
+      )
+      tokens[tokens.count - 1] = merged
+      return
+    }
+
+    let id = kind == .translatable ? idGenerator.nextTokenID() : TokenID(rawValue: "")
+    let token = Token(id: id, kind: kind, text: text, order: tokens.count + 1)
     tokens.append(token)
+  }
+}
+
+extension Range where Bound == Int {
+  fileprivate func isCovered(by other: Range<Int>) -> Bool {
+    lowerBound >= other.lowerBound && upperBound <= other.upperBound
+  }
+}
+
+extension String {
+  fileprivate func substring(utf8Offsets range: Range<Int>) -> String? {
+    guard
+      let start = utf8.index(utf8.startIndex, offsetBy: range.lowerBound, limitedBy: utf8.endIndex),
+      let end = utf8.index(utf8.startIndex, offsetBy: range.upperBound, limitedBy: utf8.endIndex),
+      let stringStart = String.Index(start, within: self),
+      let stringEnd = String.Index(end, within: self)
+    else {
+      return nil
+    }
+    return String(self[stringStart..<stringEnd])
   }
 }

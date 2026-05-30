@@ -114,6 +114,21 @@ final class MarkdownPipelineTests: XCTestCase {
     XCTAssertTrue(translated.contains("Titulo"))
   }
 
+  func testSimpleMarkdownTokenParityWithAndroidSample() {
+    let markdown = """
+      # Hello Markdown
+
+      This is a simple markdown example.
+
+      - Keep code like `echo hello` unchanged
+      - Keep links like [example](https://example.com) valid
+
+      > Translate readable text only.
+      """
+    let tokens = MarkdownTokenizer().tokenize(markdown)
+    XCTAssertEqual(tokens.count, 16)
+  }
+
   func testRegexFallbackProtectsAndRestoresFencedCode() {
     let markdown = "```swift\nlet x = 1\n```"
     let result = RegexFallbackProtection.protect(
