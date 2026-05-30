@@ -3,7 +3,7 @@ import XCTest
 @testable import MLKitMarkdownTranslator
 
 final class ChunkingTests: XCTestCase {
-  func testChunkingRespectsMaxCharsPerChunk() {
+  func testChunkingRespectsMaxTokenTextPerChunk() {
     let tokens = [
       makeToken("T1", text: String(repeating: "A", count: 10)),
       makeToken("T2", text: String(repeating: "B", count: 10)),
@@ -11,12 +11,21 @@ final class ChunkingTests: XCTestCase {
     let options = MarkdownTranslationOptions(
       sourceLanguage: "en",
       targetLanguage: "es",
-      maxCharsPerChunk: 20
+      maxCharsPerChunk: 15
     )
 
     let result = ChunkingEngine.chunk(tokens: tokens, options: options)
     XCTAssertEqual(
-      result.chunks.count, 2, "Tokens should split when markers push length past limit")
+      result.chunks.count, 2, "Tokens should split when token text length passes the limit")
+  }
+
+  func testChunkingUsesPrefixOnlyMarkers() {
+    let token = makeToken("T1", text: "Hello Markdown")
+    let options = MarkdownTranslationOptions(sourceLanguage: "en", targetLanguage: "es")
+
+    let result = ChunkingEngine.chunk(tokens: [token], options: options)
+
+    XCTAssertEqual(result.chunks.first?.payload, "@@MLMD_TOKEN_T1@@Hello Markdown")
   }
 
   func testChunkingRespectsMarkerWrapperConfiguration() {
@@ -39,7 +48,7 @@ final class ChunkingTests: XCTestCase {
       tokenIDs: [TokenID(rawValue: "T1")],
       payload: ""
     )
-    let translation = "@@MLMD_TOKEN_T1@@Hola@@MLMD_TOKEN_T1@@"
+    let translation = "@@MLMD_TOKEN_T1@@Hola"
 
     let result = MarkerParser.parse(chunk: chunk, translatedText: translation, markerWrapper: "@@")
     XCTAssertEqual(result.fallbackMode, .none)
@@ -62,7 +71,7 @@ final class ChunkingTests: XCTestCase {
 
   func testMarkerParserDetectsMissingMarkers() {
     let chunk = TranslationChunk(id: "C1", tokenIDs: [TokenID(rawValue: "T1")], payload: "")
-    let translation = "@@MLMD_TOKEN_T1@@Hola"
+    let translation = "Hola"
 
     let result = MarkerParser.parse(chunk: chunk, translatedText: translation, markerWrapper: "@@")
     XCTAssertEqual(result.fallbackMode, .perToken(chunk.tokenIDs))
@@ -79,8 +88,7 @@ final class ChunkingTests: XCTestCase {
       tokenIDs: [TokenID(rawValue: "T1"), TokenID(rawValue: "T2")],
       payload: ""
     )
-    let translation =
-      "@@MLMD_TOKEN_T2@@world@@MLMD_TOKEN_T2@@@@MLMD_TOKEN_T1@@hola@@MLMD_TOKEN_T1@@"
+    let translation = "@@MLMD_TOKEN_T2@@world@@MLMD_TOKEN_T1@@hola"
 
     let result = MarkerParser.parse(chunk: chunk, translatedText: translation, markerWrapper: "@@")
     XCTAssertEqual(result.fallbackMode, .perToken(chunk.tokenIDs))
@@ -93,7 +101,7 @@ final class ChunkingTests: XCTestCase {
 
   func testMarkerParserDetectsDuplicateMarkers() {
     let chunk = TranslationChunk(id: "C1", tokenIDs: [TokenID(rawValue: "T1")], payload: "")
-    let translation = "@@MLMD_TOKEN_T1@@Hello@@MLMD_TOKEN_T1@@@@MLMD_TOKEN_T1@@"
+    let translation = "@@MLMD_TOKEN_T1@@Hello@@MLMD_TOKEN_T1@@"
 
     let result = MarkerParser.parse(chunk: chunk, translatedText: translation, markerWrapper: "@@")
     XCTAssertEqual(result.fallbackMode, .perToken(chunk.tokenIDs))

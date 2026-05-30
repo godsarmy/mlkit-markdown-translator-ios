@@ -72,7 +72,7 @@ public struct ChunkingEngine {
       }
 
       let marker = Self.markerText(for: token.id, wrapper: markerWrapper)
-      let segmentLength = marker.count * 2 + token.text.count
+      let segmentLength = token.text.count
       if !collectedTokens.isEmpty && currentLength + segmentLength > maxCharsPerChunk {
         flushChunk()
       }
@@ -105,7 +105,7 @@ public struct ChunkingEngine {
       let chunkID = "C\(chunkCounter)"
       let payload = collectedTokens.map { token -> String in
         let marker = Self.markerText(for: token.id, wrapper: markerWrapper)
-        return marker + token.text + marker
+        return marker + token.text
       }.joined()
       let chunk = TranslationChunk(
         id: chunkID,
@@ -153,11 +153,11 @@ public struct MarkerParser {
     let scan = scanMarkers(in: translatedText, wrapper: markerWrapper)
     var issues = scan.issue.map { [$0] } ?? []
     let occurrences = scan.occurrences
-    let expectedSequence = chunk.tokenIDs.flatMap { [$0, $0] }
+    let expectedSequence = chunk.tokenIDs
 
     if occurrences.count != expectedSequence.count {
       if occurrences.count < expectedSequence.count {
-        let missingIndex = min(occurrences.count / 2, chunk.tokenIDs.count - 1)
+        let missingIndex = min(occurrences.count, chunk.tokenIDs.count - 1)
         let missingToken = chunk.tokenIDs[missingIndex]
         issues.append(.missingMarker(tokenID: missingToken))
       } else if occurrences.count > expectedSequence.count,
@@ -169,26 +169,14 @@ public struct MarkerParser {
 
     if issues.isEmpty {
       for (index, expectedToken) in chunk.tokenIDs.enumerated() {
-        let startIndex = index * 2
-        let endIndex = startIndex + 1
-        guard occurrences.indices.contains(startIndex), occurrences.indices.contains(endIndex)
-        else {
+        guard occurrences.indices.contains(index) else {
           issues.append(.missingMarker(tokenID: expectedToken))
           continue
         }
 
-        let startMarker = occurrences[startIndex]
-        let endMarker = occurrences[endIndex]
-        if startMarker.tokenID != expectedToken {
-          issues.append(.reorderedMarkers(expected: expectedToken, found: startMarker.tokenID))
-        }
-        if endMarker.tokenID != expectedToken {
-          issues.append(.reorderedMarkers(expected: expectedToken, found: endMarker.tokenID))
-        }
-
-        if issues.isEmpty && startMarker.range.upperBound > endMarker.range.lowerBound {
-          issues.append(
-            .malformedMarker(details: "Marker order invalid for \(expectedToken.rawValue)"))
+        let marker = occurrences[index]
+        if marker.tokenID != expectedToken {
+          issues.append(.reorderedMarkers(expected: expectedToken, found: marker.tokenID))
         }
       }
     }
@@ -210,11 +198,11 @@ public struct MarkerParser {
   ) -> [TokenID: String] {
     var result: [TokenID: String] = [:]
     for (index, token) in chunk.tokenIDs.enumerated() {
-      let startIndex = index * 2
-      let endIndex = startIndex + 1
-      let startMarker = occurrences[startIndex]
-      let endMarker = occurrences[endIndex]
-      let textRange = startMarker.range.upperBound..<endMarker.range.lowerBound
+      let startMarker = occurrences[index]
+      let textEnd =
+        occurrences.indices.contains(index + 1)
+        ? occurrences[index + 1].range.lowerBound : translatedText.endIndex
+      let textRange = startMarker.range.upperBound..<textEnd
       result[token] = String(translatedText[textRange])
     }
     return result

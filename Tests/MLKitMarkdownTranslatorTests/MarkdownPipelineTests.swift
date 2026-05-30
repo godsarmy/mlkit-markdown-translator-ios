@@ -127,6 +127,7 @@ final class MarkdownPipelineTests: XCTestCase {
       """
     let tokens = MarkdownTokenizer().tokenize(markdown)
     XCTAssertEqual(tokens.count, 16)
+    XCTAssertTrue(tokens.contains { $0.kind == .translatable && $0.text == "Hello Markdown" })
   }
 
   func testRegexFallbackProtectsAndRestoresFencedCode() {
