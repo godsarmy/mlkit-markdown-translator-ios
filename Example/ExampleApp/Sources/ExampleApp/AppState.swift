@@ -41,6 +41,15 @@ final class AppState: ObservableObject {
   @Published var targetLanguage = AppState.supportedLanguages[1]
   @Published var maxCharsPerChunk = 400
   @Published var tokenMarkerWrapper = "@@"
+  @Published var preserveNewlines = true
+  @Published var preserveListPrefixes = true
+  @Published var preserveBlockquotes = true
+  @Published var normalizeCustomBlockTags = true
+  @Published var protectAutolinks = true
+  @Published var enableRegexFallbackProtection = true
+  @Published var preserveWhitespaceAroundProtectedSegments = true
+  @Published var escapedMarkdownCharactersToProtect = "\\`*[]()#+-.!|>"
+  @Published var translateTimeoutMs = 0
   @Published var forceRegexFallback = false
   @Published var showsRenderedMarkdown = false
   @Published var isWorking = false
@@ -65,7 +74,15 @@ final class AppState: ObservableObject {
       sourceLanguage: sourceLanguage.code,
       targetLanguage: targetLanguage.code,
       maxCharsPerChunk: maxCharsPerChunk,
-      tokenMarkerWrapper: tokenMarkerWrapper
+      tokenMarkerWrapper: tokenMarkerWrapper,
+      preserveNewlines: preserveNewlines,
+      preserveListPrefixes: preserveListPrefixes,
+      preserveBlockquotes: preserveBlockquotes,
+      normalizeCustomBlockTags: normalizeCustomBlockTags,
+      protectAutolinks: protectAutolinks,
+      enableRegexFallbackProtection: enableRegexFallbackProtection,
+      preserveWhitespaceAroundProtectedSegments: preserveWhitespaceAroundProtectedSegments,
+      escapedMarkdownCharactersToProtect: escapedMarkdownCharactersToProtect
     )
   }
 
@@ -237,7 +254,15 @@ final class AppState: ObservableObject {
       sourceLanguage: source.code,
       targetLanguage: target.code,
       maxCharsPerChunk: maxCharsPerChunk,
-      tokenMarkerWrapper: tokenMarkerWrapper
+      tokenMarkerWrapper: tokenMarkerWrapper,
+      preserveNewlines: preserveNewlines,
+      preserveListPrefixes: preserveListPrefixes,
+      preserveBlockquotes: preserveBlockquotes,
+      normalizeCustomBlockTags: normalizeCustomBlockTags,
+      protectAutolinks: protectAutolinks,
+      enableRegexFallbackProtection: enableRegexFallbackProtection,
+      preserveWhitespaceAroundProtectedSegments: preserveWhitespaceAroundProtectedSegments,
+      escapedMarkdownCharactersToProtect: escapedMarkdownCharactersToProtect
     )
   }
 
