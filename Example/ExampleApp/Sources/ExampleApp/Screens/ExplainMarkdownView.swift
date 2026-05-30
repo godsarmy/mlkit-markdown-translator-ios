@@ -55,11 +55,6 @@ struct ExplainMarkdownView: View {
   private func explainResultView(_ result: ExplainMarkdownResult) -> some View {
     VStack(alignment: .leading, spacing: 10) {
       valueSection(label: "Processing mode", value: result.mode.rawValue)
-      valueSection(
-        label: "Counts",
-        value:
-          "tokens: \(result.tokens.count) • chunks: \(result.chunks.count) • protected: \(result.protectedSegments.count)"
-      )
 
       Picker("Explain section", selection: $selectedTab) {
         ForEach(ExplainTab.allCases) { tab in
