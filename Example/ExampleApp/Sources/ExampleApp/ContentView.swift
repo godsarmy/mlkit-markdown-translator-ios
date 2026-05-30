@@ -263,8 +263,10 @@ struct ContentView: View {
         Text(message)
           .foregroundColor(.secondary)
       } else {
-        Text(appState.languageSelectionOptions.isEmpty ? "No downloaded language models" : "Ready")
-          .foregroundColor(.secondary)
+        if appState.languageSelectionOptions.isEmpty {
+          Text("No downloaded language models")
+            .foregroundColor(.secondary)
+        }
       }
 
       Spacer()
