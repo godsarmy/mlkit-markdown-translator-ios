@@ -352,11 +352,12 @@ struct ContentView: View {
 private struct MainMenuSheet: View {
   let onSelect: (MainMenuItem) -> Void
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.colorScheme) private var colorScheme
 
   var body: some View {
     NavigationView {
-      List {
-        Section {
+      ScrollView {
+        VStack(spacing: 12) {
           menuRow(title: "Advanced Parameters", icon: "slider.horizontal.3") {
             dismiss()
             onSelect(.advancedParameters)
@@ -372,8 +373,10 @@ private struct MainMenuSheet: View {
             onSelect(.help)
           }
         }
+        .padding(.horizontal)
+        .padding(.vertical, 12)
       }
-      .listStyle(.insetGrouped)
+      .background(sheetBackgroundColor)
       .navigationTitle("Menu")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -400,7 +403,7 @@ private struct MainMenuSheet: View {
       .padding(12)
       .background(
         RoundedRectangle(cornerRadius: 12)
-          .fill(Color(.secondarySystemBackground))
+          .fill(menuItemBackgroundColor)
       )
       .overlay(
         RoundedRectangle(cornerRadius: 12)
@@ -408,9 +411,14 @@ private struct MainMenuSheet: View {
       )
     }
     .buttonStyle(.plain)
-    .listRowSeparator(.hidden)
-    .listRowInsets(.init(top: 6, leading: 0, bottom: 6, trailing: 0))
-    .listRowBackground(Color.clear)
+  }
+
+  private var sheetBackgroundColor: Color {
+    colorScheme == .light ? Color(.secondarySystemBackground) : Color(.systemBackground)
+  }
+
+  private var menuItemBackgroundColor: Color {
+    colorScheme == .light ? Color(.systemBackground) : Color(.secondarySystemBackground)
   }
 }
 
