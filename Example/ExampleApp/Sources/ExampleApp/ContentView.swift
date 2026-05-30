@@ -141,6 +141,7 @@ struct ContentView: View {
       } label: {
         Image(systemName: "line.3.horizontal")
           .font(.title3)
+          .foregroundColor(.accentColor)
           .frame(width: 36, height: 36)
       }
       .buttonStyle(.plain)
