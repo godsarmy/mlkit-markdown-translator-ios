@@ -38,7 +38,8 @@ import SwiftUI
   }
 
   private enum MarkdownHtmlRenderer {
-    static func render(_ markdown: String, isPlaceholder: Bool = false, isDarkMode: Bool) -> String {
+    static func render(_ markdown: String, isPlaceholder: Bool = false, isDarkMode: Bool) -> String
+    {
       wrapHtmlDocument(
         body: markdownToHtml(markdown),
         isPlaceholder: isPlaceholder,

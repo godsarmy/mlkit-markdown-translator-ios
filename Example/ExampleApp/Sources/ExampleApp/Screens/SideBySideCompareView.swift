@@ -129,6 +129,8 @@ struct SideBySideCompareView: View {
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.trailing)
                 .padding(.top, 10)
+
+              lineNumberSeparator
             }
 
             RenderedMarkdownView(markdown: markdown, placeholder: "No content")
@@ -143,6 +145,8 @@ struct SideBySideCompareView: View {
                   .font(.body.monospaced())
                   .foregroundColor(.secondary)
                   .multilineTextAlignment(.trailing)
+
+                lineNumberSeparator
               }
 
               Text(markdown.isEmpty ? "No content" : markdown)
@@ -162,5 +166,12 @@ struct SideBySideCompareView: View {
   private func lineNumbers(for text: String) -> String {
     let count = max(text.components(separatedBy: .newlines).count, 1)
     return (1...count).map(String.init).joined(separator: "\n")
+  }
+
+  private var lineNumberSeparator: some View {
+    Rectangle()
+      .fill(Color.secondary.opacity(0.3))
+      .frame(width: 1)
+      .padding(.vertical, 4)
   }
 }

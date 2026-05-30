@@ -52,7 +52,8 @@ struct ExplainMarkdownView: View {
       boxedSection(label: "Prepared markdown", value: result.preparedMarkdown)
       boxedSection(label: "Chunks", value: formatChunks(result.chunks))
       boxedSection(label: "Tokens", value: formatTokens(result.tokens))
-      boxedSection(label: "Protected segments", value: formatProtectedSegments(result.protectedSegments))
+      boxedSection(
+        label: "Protected segments", value: formatProtectedSegments(result.protectedSegments))
     }
     .padding(.top, 4)
   }

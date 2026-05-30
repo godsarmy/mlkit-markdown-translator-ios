@@ -17,9 +17,10 @@ import SwiftUI
     private static func rotate(to orientation: UIInterfaceOrientation) {
       if #available(iOS 16.0, *) {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let targetScene = scenes.first { scene in
-          scene.windows.contains(where: \ .isKeyWindow)
-        } ?? scenes.first
+        let targetScene =
+          scenes.first { scene in
+            scene.windows.contains(where: \.isKeyWindow)
+          } ?? scenes.first
 
         targetScene?.requestGeometryUpdate(
           .iOS(interfaceOrientations: AppDelegate.orientationLock))
