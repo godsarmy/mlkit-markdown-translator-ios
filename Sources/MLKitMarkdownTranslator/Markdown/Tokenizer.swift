@@ -194,7 +194,7 @@ private struct UTF8LineIndex {
   }
 
   func absoluteUTF8Range(of range: SourceRange) -> Range<Int> {
-    absoluteUTF8Offset(of: range.lowerBound)..<inclusiveUpperUTF8Offset(of: range.upperBound)
+    absoluteUTF8Offset(of: range.lowerBound)..<absoluteUTF8Offset(of: range.upperBound)
   }
 
   private func absoluteUTF8Offset(of location: SourceLocation) -> Int {
@@ -203,9 +203,6 @@ private struct UTF8LineIndex {
     return source.utf8.distance(from: source.utf8.startIndex, to: index)
   }
 
-  private func inclusiveUpperUTF8Offset(of location: SourceLocation) -> Int {
-    min(absoluteUTF8Offset(of: location) + 1, source.utf8.count)
-  }
 }
 
 private struct TokenBuilder {

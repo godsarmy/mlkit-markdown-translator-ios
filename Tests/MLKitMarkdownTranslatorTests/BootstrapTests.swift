@@ -111,19 +111,13 @@ final class BootstrapTests: XCTestCase {
       try await translator.translateMarkdown("# Hello", options: options)
     }
 
-    while engine.translateContinuation == nil {
+    while await !engine.isPaused {
       await Task.yield()
     }
 
     await translator.close()
 
-    let translationResult = TranslationResult(
-      translatedText: "# Hello",
-      originalText: "# Hello",
-      mode: .astTokenStream,
-      timing: TranslationTimingReport(processingDuration: 0)
-    )
-    engine.resumeTranslation(with: translationResult)
+    await engine.resumeTranslation()
 
     let result = try await translationTask.value
     XCTAssertEqual(result.translatedText, "# Hello")
@@ -169,7 +163,7 @@ final class BootstrapTests: XCTestCase {
       try await translator.translateMarkdown("# Hello", options: options)
     }
 
-    while engine.translateContinuation == nil {
+    while await !engine.isPaused {
       await Task.yield()
     }
 
@@ -191,13 +185,7 @@ final class BootstrapTests: XCTestCase {
       XCTFail("Unexpected error: \(error)")
     }
 
-    let translationResult = TranslationResult(
-      translatedText: "# Hello",
-      originalText: "# Hello",
-      mode: .astTokenStream,
-      timing: TranslationTimingReport(processingDuration: 0)
-    )
-    engine.resumeTranslation(with: translationResult)
+    await engine.resumeTranslation()
 
     let result = try await translationTask.value
     XCTAssertEqual(result.translatedText, "# Hello")
@@ -234,15 +222,23 @@ private final class StubTranslationEngine: TranslationEngine {
   }
 }
 
-private final class PausingTranslationEngine: TranslationEngine {
-  private(set) var translateContinuation: CheckedContinuation<TranslationResult, Error>?
+private actor PausingTranslationEngine: TranslationEngine {
+  private var translateContinuation: CheckedContinuation<Void, Never>?
+
+  var isPaused: Bool { translateContinuation != nil }
 
   func translate(source: String, options: MarkdownTranslationOptions) async throws
     -> TranslationResult
   {
-    return try await withCheckedThrowingContinuation { continuation in
+    await withCheckedContinuation { continuation in
       translateContinuation = continuation
     }
+    return TranslationResult(
+      translatedText: source,
+      originalText: source,
+      mode: .astTokenStream,
+      timing: TranslationTimingReport(processingDuration: 0)
+    )
   }
 
   func explain(source: String, options: MarkdownTranslationOptions) async throws
@@ -251,8 +247,8 @@ private final class PausingTranslationEngine: TranslationEngine {
     return ExplainMarkdownResult(preparedMarkdown: source, mode: .astTokenStream)
   }
 
-  func resumeTranslation(with result: TranslationResult) {
-    translateContinuation?.resume(returning: result)
+  func resumeTranslation() {
+    translateContinuation?.resume()
     translateContinuation = nil
   }
 }

@@ -79,7 +79,10 @@ public actor MLKitMarkdownTranslator {
 
     case .astTokenStream:
       var translations: [TokenID: String] = [:]
-      let tokenLookup = Dictionary(uniqueKeysWithValues: preparation.tokens.map { ($0.id, $0) })
+      let tokenLookup = Dictionary(
+        uniqueKeysWithValues: preparation.tokens.filter { $0.kind == .translatable }.map {
+          ($0.id, $0)
+        })
       var parseFailureCount = 0
       var recoveryCount = 0
 

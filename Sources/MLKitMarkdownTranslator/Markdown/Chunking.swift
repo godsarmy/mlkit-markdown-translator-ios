@@ -71,7 +71,6 @@ public struct ChunkingEngine {
         return
       }
 
-      let marker = Self.markerText(for: token.id, wrapper: markerWrapper)
       let segmentLength = token.text.count
       if !collectedTokens.isEmpty && currentLength + segmentLength > maxCharsPerChunk {
         flushChunk()

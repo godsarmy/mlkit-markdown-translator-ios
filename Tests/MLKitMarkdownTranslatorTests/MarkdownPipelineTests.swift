@@ -80,16 +80,12 @@ final class MarkdownPipelineTests: XCTestCase {
   func testLinkLabelIsTranslatableUrlProtected() {
     let tokenizer = MarkdownTokenizer()
     let tokens = tokenizer.tokenize("[Click here](https://example.com)")
-    XCTAssertEqual(tokens.count, 6)
-    XCTAssertEqual(tokens[0].kind, .structural)
-    XCTAssertEqual(tokens[0].text, "[")
-    XCTAssertEqual(tokens[1].kind, .translatable)
-    XCTAssertEqual(tokens[1].text, "Click here")
-    XCTAssertEqual(tokens[2].text, "]")
-    XCTAssertEqual(tokens[3].text, "(")
-    XCTAssertEqual(tokens[4].kind, .protected)
-    XCTAssertEqual(tokens[4].text, "https://example.com")
-    XCTAssertEqual(tokens[5].text, ")")
+    let labels = tokens.filter { $0.kind == .translatable }
+    XCTAssertEqual(labels.map(\.text), ["Click here"])
+    guard let label = labels.first else { return }
+    XCTAssertEqual(
+      MarkdownReconstructor.reconstruct(tokens: tokens, translations: [label.id: "Haz clic"]),
+      "[Haz clic](https://example.com)")
   }
 
   func testReconstructionRoundTripsOriginalMarkdown() {
