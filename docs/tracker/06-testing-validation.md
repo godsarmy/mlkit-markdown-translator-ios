@@ -1,3 +1,10 @@
+---
+type: Playbook
+title: "06 \u2014 Testing & Validation"
+description: Historical planning checklist for the initial iOS port.
+status: deprecated
+---
+
 # 06 — Testing & Validation
 
 ## Unit tests

@@ -1,3 +1,10 @@
+---
+type: Decision
+title: "ADR-0001 \u2014 v1 Baseline Architecture and Delivery Decisions"
+description: Original iOS architecture decision.
+status: deprecated
+---
+
 # ADR-0001 — v1 Baseline Architecture and Delivery Decisions
 
 - Status: Approved baseline

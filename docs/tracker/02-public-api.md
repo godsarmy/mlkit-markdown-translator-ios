@@ -1,3 +1,10 @@
+---
+type: Playbook
+title: "02 \u2014 Public API Contract (Swift)"
+description: Historical planning checklist for the initial iOS port.
+status: deprecated
+---
+
 # 02 — Public API Contract (Swift)
 
 ## Tasks

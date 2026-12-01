@@ -1,3 +1,10 @@
+---
+type: Playbook
+title: "01 \u2014 Project Foundation"
+description: Historical planning checklist for the initial iOS port.
+status: deprecated
+---
+
 # 01 — Project Foundation
 
 ## Tasks

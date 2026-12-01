@@ -1,3 +1,10 @@
+---
+type: Playbook
+title: "08 \u2014 Consolidated Master Plan"
+description: Historical planning checklist for the initial iOS port.
+status: deprecated
+---
+
 # 08 — Consolidated Master Plan
 
 > Added after reviewing `ios-implementation-plan-qwen.md`, `ios-implementation-plan-minimax.md`, `ios-implementation-plan-minov2.md`, and `docs/tracker/00-07`.

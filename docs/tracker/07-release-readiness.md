@@ -1,3 +1,10 @@
+---
+type: Playbook
+title: "07 \u2014 Release Readiness & Documentation"
+description: Historical planning checklist for the initial iOS port.
+status: deprecated
+---
+
 # 07 — Release Readiness & Documentation
 
 ## Documentation

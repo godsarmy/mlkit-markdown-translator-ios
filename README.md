@@ -9,7 +9,7 @@ The core translator protects Markdown syntax, links, code, structural markers, a
 - `Sources/MLKitMarkdownTranslator/` — platform-neutral core translation pipeline.
 - `Tests/MLKitMarkdownTranslatorTests/` — unit tests for preparation, chunking, reconstruction, and facade behavior.
 - `Adapter/MLKitMarkdownTranslatorMLKitAdapter/` — adapter package that connects the core package to ML Kit APIs.
-- `Example/ExampleApp/` — SwiftPM/xtool iOS example app.
+- `Example/ExampleApp/` — SwiftUI example sources for Xcode and the xtool scaffold.
 
 ## Features
 
@@ -55,38 +55,17 @@ let explanation = try await translator.explainMarkdown(
 )
 ```
 
-## ML Kit adapter
-
-The adapter package lives in:
-
-```text
-Adapter/MLKitMarkdownTranslatorMLKitAdapter/
-```
-
-It provides an ML Kit-backed implementation for the example app and platform integration code.
-
 ## Example app
 
-The example app is a SwiftPM/xtool iOS app in:
-
-```text
-Example/ExampleApp/
-```
-
-Build and deploy it with xtool from that directory only:
+Install the example's dependencies and open the shared Xcode workspace.
 
 ```bash
-cd Example/ExampleApp
-xtool dev run --configuration debug --all
+cd Example
+pod install
+open ExampleApp.xcworkspace
 ```
 
-When using automation tools, set the working directory to:
-
-```text
-/home/godsarmy/github/mlkit-markdown-translator-ios/Example/ExampleApp
-```
-
-Do not run `xtool dev` from the repository root because `xtool.yml` lives in `Example/ExampleApp/`.
+Select the **ExampleApp** scheme, configure your development signing team, and run on a connected iPhone or iPad. Pick a bundled Markdown sample, download the Spanish model, and translate English to Spanish. See the [example setup and smoke test](docs/example-app.md) and [OKF documentation index](docs/index.md).
 
 ## Formatting
 
@@ -106,11 +85,11 @@ Run core package tests from the repository root:
 swift test
 ```
 
-Run the example app build/deploy from the example app directory:
+Run the adapter's host tests and lint all tracked Swift files.
 
 ```bash
-cd Example/ExampleApp
-xtool dev run --configuration debug --all
+swift test --package-path Adapter/MLKitMarkdownTranslatorMLKitAdapter
+git ls-files -z '*.swift' | xargs -0 swift format lint --strict
 ```
 
 ## Notes for contributors

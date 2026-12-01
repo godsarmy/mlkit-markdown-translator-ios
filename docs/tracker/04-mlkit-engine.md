@@ -1,3 +1,10 @@
+---
+type: Playbook
+title: "04 \u2014 ML Kit iOS Adapter"
+description: Historical planning checklist for the initial iOS port.
+status: deprecated
+---
+
 # 04 — ML Kit iOS Adapter
 
 ## Adapter boundary

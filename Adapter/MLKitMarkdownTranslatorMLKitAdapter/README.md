@@ -1,8 +1,5 @@
 # MLKitMarkdownTranslatorMLKitAdapter
 
-## Linux stub status
+The Xcode example compiles these sources with the CocoaPods ML Kit SDK and links the platform-neutral core as a local Swift package. The adapter Swift package exposes a deterministic backend for offline host tests and the xtool scaffold.
 
-- This SwiftPM package hosts a Linux-safe scaffold that wires the core translator through an adapter boundary.
-- The adapter now includes deterministic language normalization, translator caching, and an in-memory model manager to gate translation until models are marked as downloaded.
-- Translation/explanation results are predictable stubs with a `[mlkit-adapter-stub <src>-><tgt>]` prefix and `astTokenStream` processing mode.
-- Real ML Kit integration is still targeted for the macOS/CocoaPods workspace, so this adapter remains a placeholder across platforms.
+See the [integration architecture](../../docs/architecture.md) and [example setup](../../docs/example-app.md).

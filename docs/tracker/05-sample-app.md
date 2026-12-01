@@ -1,3 +1,10 @@
+---
+type: Playbook
+title: "05 \u2014 iOS Sample App (Parity UX)"
+description: Historical planning checklist for the initial iOS port.
+status: deprecated
+---
+
 # 05 — iOS Sample App (Parity UX)
 
 ## Main screen parity

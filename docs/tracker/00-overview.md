@@ -1,3 +1,10 @@
+---
+type: Playbook
+title: "00 \u2014 Overview & Parity Scope"
+description: Historical planning checklist for the initial iOS port.
+status: deprecated
+---
+
 # 00 — Overview & Parity Scope
 
 ## Status

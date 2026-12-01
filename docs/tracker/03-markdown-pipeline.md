@@ -1,3 +1,10 @@
+---
+type: Playbook
+title: "03 \u2014 Markdown Pipeline (Token + Chunk)"
+description: Historical planning checklist for the initial iOS port.
+status: deprecated
+---
+
 # 03 — Markdown Pipeline (Token + Chunk)
 
 ## Token model
