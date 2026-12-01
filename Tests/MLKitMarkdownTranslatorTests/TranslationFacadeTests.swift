@@ -21,6 +21,28 @@ final class TranslationFacadeTests: XCTestCase {
     XCTAssertEqual(result.timing?.parseFailureCount, 0)
   }
 
+  func testAndroidTableFixturePreservesSeparatorsCodeAndLinkDestination() async throws {
+    let translator = MLKitMarkdownTranslator(engine: FaultyChunkTranslationEngine())
+    let markdown = """
+      | Name | Description |
+      | :--- | ---: |
+      | Alice | `code` and [link](https://example.com) |
+      | Bob | plain text |
+      """
+
+    let result = try await translator.translateMarkdown(markdown)
+
+    XCTAssertEqual(
+      result.translatedText,
+      """
+      | NAME | DESCRIPTION |
+      | :--- | ---: |
+      | ALICE | `code` AND [LINK](https://example.com) |
+      | BOB | PLAIN TEXT |
+      """)
+    XCTAssertGreaterThan(result.timing?.recoveryCount ?? 0, 0)
+  }
+
   func testMarkerParseFailureTriggersDeterministicPerTokenRecovery() async throws {
     let engine = FaultyChunkTranslationEngine()
     let translator = MLKitMarkdownTranslator(engine: engine)
