@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		D1089E791E514C97A317578B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5E612BDF7D2F477381A22471 /* Assets.xcassets */; };
 		01A18408F103A3C885515408 /* StatusBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73EDC36F71AF994F579AD5D6 /* StatusBanner.swift */; };
 		0221E93E99A87B03DAA50A1F /* HelpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5ECD918F8F8EE74DD321E0C /* HelpView.swift */; };
 		10BB4B89BD6A4A76C3051330 /* MarkdownPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 939753EDDC2D62296A132BF8 /* MarkdownPreview.swift */; };
@@ -44,6 +45,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		5E612BDF7D2F477381A22471 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = ExampleApp/Assets.xcassets; sourceTree = "<group>"; };
 		0F86D781448B55832C28C7A6 /* RenderedMarkdownView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RenderedMarkdownView.swift; path = Components/RenderedMarkdownView.swift; sourceTree = "<group>"; };
 		14CFC834DB2AAEF735AA209D /* LanguageTagNormalizer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LanguageTagNormalizer.swift; sourceTree = "<group>"; };
 		1D93E96779EB3C91645A710D /* SampleMarkdown.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SampleMarkdown.swift; path = SampleData/SampleMarkdown.swift; sourceTree = "<group>"; };
@@ -143,6 +145,7 @@
 				5C378CEBEC950DDB32DD8990 /* Frameworks */,
 				1C5687704A91A88D4E4876BD /* Example Sources */,
 				2B2CB5F0728B3D7A7C6DC757 /* Adapter Sources */,
+				5E612BDF7D2F477381A22471 /* Assets.xcassets */,
 				E6764407C02D845400AE0D31 /* Markdown Samples */,
 				B980744031B9476B25C444D0 /* Pods */,
 			);
@@ -261,6 +264,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D1089E791E514C97A317578B /* Assets.xcassets in Resources */,
 				E0A931D3574118EBC6C42A94 /* basic-syntax-edge-cases.md in Resources */,
 				2339824131C514747BC6B9B5 /* complex-structure.md in Resources */,
 				C12017538A005884F371A50A /* full-markdown.md in Resources */,
@@ -440,7 +444,6 @@
 			baseConfigurationReference = 9AC6A3F6E3F71057FE00C4B3 /* Pods-ExampleApp.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -524,7 +527,6 @@
 			baseConfigurationReference = AAAA9769920C210A0FD23719 /* Pods-ExampleApp.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
