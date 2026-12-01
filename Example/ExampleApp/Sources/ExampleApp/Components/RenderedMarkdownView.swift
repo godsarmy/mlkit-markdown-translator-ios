@@ -10,6 +10,14 @@ import SwiftUI
 
     let markdown: String
     let placeholder: String
+    var comparison: (sync: CompareScrollSync, pane: ComparePane)? = nil
+
+    final class Coordinator {
+      var markdown: String?
+      var isDarkMode: Bool?
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIView(context: Context) -> WKWebView {
       let configuration = WKWebViewConfiguration()
@@ -20,17 +28,32 @@ import SwiftUI
       webView.backgroundColor = .clear
       webView.scrollView.backgroundColor = .clear
       webView.scrollView.alwaysBounceVertical = true
+      if let comparison {
+        webView.scrollView.showsHorizontalScrollIndicator = true
+        webView.scrollView.isDirectionalLockEnabled = true
+        comparison.sync.attach(webView.scrollView, to: comparison.pane)
+      }
       return webView
     }
 
     func updateUIView(_ webView: WKWebView, context: Context) {
       let isPlaceholder = markdown.isEmpty
       let source = isPlaceholder ? placeholder : markdown
+      let isDarkMode = colorScheme == .dark
+      if comparison != nil {
+        guard
+          context.coordinator.markdown != markdown
+            || context.coordinator.isDarkMode != isDarkMode
+        else { return }
+        context.coordinator.markdown = markdown
+        context.coordinator.isDarkMode = isDarkMode
+      }
       webView.loadHTMLString(
         MarkdownHtmlRenderer.render(
           source,
           isPlaceholder: isPlaceholder,
-          isDarkMode: colorScheme == .dark
+          isDarkMode: isDarkMode,
+          allowsHorizontalOverflow: comparison != nil
         ),
         baseURL: nil
       )
@@ -38,12 +61,14 @@ import SwiftUI
   }
 
   private enum MarkdownHtmlRenderer {
-    static func render(_ markdown: String, isPlaceholder: Bool = false, isDarkMode: Bool) -> String
-    {
+    static func render(
+      _ markdown: String, isPlaceholder: Bool, isDarkMode: Bool, allowsHorizontalOverflow: Bool
+    ) -> String {
       wrapHtmlDocument(
         body: markdownToHtml(markdown),
         isPlaceholder: isPlaceholder,
-        theme: MarkdownRenderTheme(isDarkMode: isDarkMode)
+        theme: MarkdownRenderTheme(isDarkMode: isDarkMode),
+        allowsHorizontalOverflow: allowsHorizontalOverflow
       )
     }
 
@@ -239,10 +264,25 @@ import SwiftUI
         .replacingOccurrences(of: "\"", with: "&quot;")
     }
 
+    private static let comparisonStyles = """
+      body {
+        width: max-content;
+        min-width: 100%;
+        white-space: nowrap;
+        word-break: normal;
+        overflow-wrap: normal;
+        -webkit-text-size-adjust: 100%;
+      }
+      code { white-space: pre; }
+      pre { overflow-x: visible; }
+      table { display: table; width: auto; overflow-x: visible; }
+      """
+
     private static func wrapHtmlDocument(
       body: String,
       isPlaceholder: Bool,
-      theme: MarkdownRenderTheme
+      theme: MarkdownRenderTheme,
+      allowsHorizontalOverflow: Bool
     ) -> String {
       """
       <!doctype html>
@@ -302,6 +342,7 @@ import SwiftUI
           th, td { border: 1px solid \(theme.border); padding: 6px 8px; text-align: left; }
           th { background: \(theme.tableHeaderBackground); }
           img { max-width: 100%; height: auto; }
+          \(allowsHorizontalOverflow ? comparisonStyles : "")
           hr { border: 0; border-top: 1px solid \(theme.border); margin: 1em 0; }
         </style>
       </head>

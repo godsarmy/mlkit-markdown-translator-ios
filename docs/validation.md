@@ -34,3 +34,7 @@ git ls-files -z '*.swift' | xargs -0 swift format lint --strict
 ```
 
 See the [device smoke procedure](example-app.md#smoke-test).
+
+## 2026-12-01 comparison scrolling
+
+A simulator harness using the example's comparison views verified bidirectional vertical scrolling in raw and rendered modes, sync off and on, and independent horizontal offsets. Short and long rendered paragraphs with matching structure had equal line heights, and the long pane's horizontal scroll range exceeded its viewport. The signed example built and installed on iPhone 16.
