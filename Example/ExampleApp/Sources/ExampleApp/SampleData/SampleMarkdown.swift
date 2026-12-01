@@ -34,7 +34,12 @@ enum SampleMarkdown {
   }
 
   private static func markdown(for sample: Sample) -> String {
-    guard let url = Bundle.module.url(forResource: sample.resourceName, withExtension: "md") else {
+    #if SWIFT_PACKAGE
+      let bundle = Bundle.module
+    #else
+      let bundle = Bundle.main
+    #endif
+    guard let url = bundle.url(forResource: sample.resourceName, withExtension: "md") else {
       return "# \(sample.title)\n\nUnable to load bundled sample markdown."
     }
 

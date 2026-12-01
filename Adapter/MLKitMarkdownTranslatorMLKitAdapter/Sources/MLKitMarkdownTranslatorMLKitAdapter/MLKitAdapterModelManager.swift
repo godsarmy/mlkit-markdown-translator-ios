@@ -1,8 +1,11 @@
 import Foundation
 import MLKitMarkdownTranslator
 
-#if canImport(MLKit)
-  import MLKit
+import protocol MLKitMarkdownTranslator.ModelManager
+
+#if !SWIFT_PACKAGE
+  import MLKitCommon
+  import MLKitTranslate
 #endif
 
 public final class MLKitAdapterModelManager: ModelManager {
@@ -22,12 +25,12 @@ public final class MLKitAdapterModelManager: ModelManager {
       return false
     }
 
-    #if canImport(MLKit)
-      guard let model = translateRemoteModel(languageCode: pair.target) else {
-        return false
+    #if !SWIFT_PACKAGE
+      guard let languages = try? translateLanguages(for: pair) else { return false }
+      return [languages.source, languages.target].allSatisfy { language in
+        language == .english
+          || MLKitCommon.ModelManager.modelManager().isModelDownloaded(remoteModel(for: language))
       }
-
-      return MLKit.ModelManager.modelManager().isModelDownloaded(model)
     #else
       return registry.contains(pair)
     #endif
@@ -36,24 +39,29 @@ public final class MLKitAdapterModelManager: ModelManager {
   public func downloadModel(options: MarkdownTranslationOptions) async throws {
     let pair = try normalizer.normalizedPair(options: options)
 
-    #if canImport(MLKit)
-      guard let sourceLanguage = translateLanguage(languageCode: pair.source) else {
-        throw MLKitAdapterError.invalidLanguageTag(tag: pair.source)
-      }
-      guard let targetLanguage = translateLanguage(languageCode: pair.target) else {
-        throw MLKitAdapterError.invalidLanguageTag(tag: pair.target)
-      }
-
+    #if !SWIFT_PACKAGE
+      let languages = try translateLanguages(for: pair)
+      guard languages.source != languages.target else { return }
       let conditions = ModelDownloadConditions(
         allowsCellularAccess: false,
-        allowsBackgroundDownloading: true
-      )
-
-      try await download(
-        sourceLanguage: sourceLanguage,
-        targetLanguage: targetLanguage,
-        conditions: conditions
-      )
+        allowsBackgroundDownloading: true)
+      let translator = Translator.translator(
+        options: TranslatorOptions(
+          sourceLanguage: languages.source, targetLanguage: languages.target))
+      do {
+        try await withCheckedThrowingContinuation {
+          (continuation: CheckedContinuation<Void, Error>) in
+          translator.downloadModelIfNeeded(with: conditions) { error in
+            if let error {
+              continuation.resume(throwing: error)
+            } else {
+              continuation.resume()
+            }
+          }
+        }
+      } catch {
+        throw AdapterErrorMapper.translationError(from: error)
+      }
     #else
       registry.insert(pair)
     #endif
@@ -62,12 +70,14 @@ public final class MLKitAdapterModelManager: ModelManager {
   public func deleteModel(options: MarkdownTranslationOptions) async throws {
     let pair = try normalizer.normalizedPair(options: options)
 
-    #if canImport(MLKit)
-      guard let model = translateRemoteModel(languageCode: pair.target) else {
-        throw MLKitAdapterError.invalidLanguageTag(tag: pair.target)
+    #if !SWIFT_PACKAGE
+      let languages = try translateLanguages(for: pair)
+      guard languages.target != .english else { return }
+      do {
+        try await delete(model: remoteModel(for: languages.target))
+      } catch {
+        throw AdapterErrorMapper.translationError(from: error)
       }
-
-      try await delete(model: model)
     #else
       registry.remove(pair)
     #endif
@@ -77,124 +87,29 @@ public final class MLKitAdapterModelManager: ModelManager {
     registry.count()
   }
 
-  #if canImport(MLKit)
-    private func translateLanguage(languageCode: String) -> TranslateLanguage? {
-      TranslateLanguage.fromLanguageTag(languageCode)
+  #if !SWIFT_PACKAGE
+    private func translateLanguages(for pair: NormalizedLanguagePair) throws
+      -> (source: TranslateLanguage, target: TranslateLanguage)
+    {
+      guard let source = nativeTranslateLanguage(pair.source) else {
+        throw AdapterErrorMapper.translationError(
+          from: MLKitAdapterError.invalidLanguageTag(tag: pair.source))
+      }
+      guard let target = nativeTranslateLanguage(pair.target) else {
+        throw AdapterErrorMapper.translationError(
+          from: MLKitAdapterError.invalidLanguageTag(tag: pair.target))
+      }
+      return (source, target)
     }
 
-    private func translateRemoteModel(languageCode: String) -> TranslateRemoteModel? {
-      guard let language = translateLanguage(languageCode: languageCode) else { return nil }
-      return TranslateRemoteModel.translateRemoteModel(language: language)
-    }
-
-    private func download(
-      sourceLanguage: TranslateLanguage,
-      targetLanguage: TranslateLanguage,
-      conditions: ModelDownloadConditions
-    ) async throws {
-      let model = TranslateRemoteModel.translateRemoteModel(language: targetLanguage)
-      if MLKit.ModelManager.modelManager().isModelDownloaded(model) {
-        return
-      }
-
-      try await withCheckedThrowingContinuation { continuation in
-        let completion = DownloadCompletion(continuation: continuation, expectedModel: model)
-        completion.successObserver = NotificationCenter.default.addObserver(
-          forName: .mlkitModelDownloadDidSucceed,
-          object: nil,
-          queue: .main
-        ) { notification in
-          completion.completeIfMatching(notification: notification, error: nil)
-        }
-        completion.failureObserver = NotificationCenter.default.addObserver(
-          forName: .mlkitModelDownloadDidFail,
-          object: nil,
-          queue: .main
-        ) { notification in
-          let error = notification.userInfo?[ModelDownloadUserInfoKey.error.rawValue] as? Error
-          completion.completeIfMatching(notification: notification, error: error)
-        }
-
-        _ = MLKit.ModelManager.modelManager().download(model, conditions: conditions)
-      }
-    }
-
-    private final class DownloadCompletion {
-      let continuation: CheckedContinuation<Void, Error>
-      let expectedModel: TranslateRemoteModel
-      var successObserver: NSObjectProtocol?
-      var failureObserver: NSObjectProtocol?
-
-      private let lock = NSLock()
-      private var completed = false
-
-      init(continuation: CheckedContinuation<Void, Error>, expectedModel: TranslateRemoteModel) {
-        self.continuation = continuation
-        self.expectedModel = expectedModel
-      }
-
-      func completeIfMatching(notification: Notification, error: Error?) {
-        guard
-          let model = notification.userInfo?[ModelDownloadUserInfoKey.remoteModel.rawValue]
-            as? TranslateRemoteModel,
-          model == expectedModel
-        else {
-          return
-        }
-
-        lock.lock()
-        guard !completed else {
-          lock.unlock()
-          return
-        }
-        completed = true
-        lock.unlock()
-
-        if let successObserver {
-          NotificationCenter.default.removeObserver(successObserver)
-        }
-        if let failureObserver {
-          NotificationCenter.default.removeObserver(failureObserver)
-        }
-
-        if let error {
-          continuation.resume(throwing: error)
-        } else {
-          continuation.resume()
-        }
-      }
-
-      deinit {
-        if let successObserver {
-          NotificationCenter.default.removeObserver(successObserver)
-        }
-        if let failureObserver {
-          NotificationCenter.default.removeObserver(failureObserver)
-        }
-      }
-    }
-
-    private func downloadWithTranslatorFallback(
-      sourceLanguage: TranslateLanguage,
-      targetLanguage: TranslateLanguage,
-      conditions: ModelDownloadConditions
-    ) async throws {
-      try await withCheckedThrowingContinuation { continuation in
-        let options = TranslatorOptions(
-          sourceLanguage: sourceLanguage, targetLanguage: targetLanguage)
-        Translator.translator(options: options).downloadModelIfNeeded(with: conditions) { error in
-          if let error {
-            continuation.resume(throwing: error)
-          } else {
-            continuation.resume()
-          }
-        }
-      }
+    private func remoteModel(for language: TranslateLanguage) -> TranslateRemoteModel {
+      TranslateRemoteModel.translateRemoteModel(language: language)
     }
 
     private func delete(model: TranslateRemoteModel) async throws {
-      try await withCheckedThrowingContinuation { continuation in
-        MLKit.ModelManager.modelManager().deleteDownloadedModel(model) { error in
+      try await withCheckedThrowingContinuation {
+        (continuation: CheckedContinuation<Void, Error>) in
+        MLKitCommon.ModelManager.modelManager().deleteDownloadedModel(model) { error in
           if let error {
             continuation.resume(throwing: error)
           } else {

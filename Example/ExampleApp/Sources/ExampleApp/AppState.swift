@@ -1,7 +1,10 @@
 import Foundation
 import MLKitMarkdownTranslator
-import MLKitMarkdownTranslatorMLKitAdapter
 import SwiftUI
+
+#if SWIFT_PACKAGE
+  import MLKitMarkdownTranslatorMLKitAdapter
+#endif
 
 @MainActor
 final class AppState: ObservableObject {
@@ -156,12 +159,10 @@ final class AppState: ObservableObject {
   }
 
   func downloadModel(source: Language, target: Language) async {
-    await runWork(status: "Model marked as downloaded") {
+    await runWork(status: "Model downloaded") {
       let modelOptions = options(source: source, target: target)
       try await translator.downloadModel(for: modelOptions)
-      await refreshModelStatus(source: source, target: target)
-      downloadedLanguageCodes.insert(target.code)
-      syncLanguageSelectionsToDownloadedModels()
+      await refreshAllModelStatuses()
     }
   }
 
@@ -169,11 +170,7 @@ final class AppState: ObservableObject {
     await runWork(status: "Model deleted") {
       let modelOptions = options(source: source, target: target)
       try await translator.deleteModel(for: modelOptions)
-      await refreshModelStatus(source: source, target: target)
-      if target != builtInModelLanguage {
-        downloadedLanguageCodes.remove(target.code)
-      }
-      syncLanguageSelectionsToDownloadedModels()
+      await refreshAllModelStatuses()
     }
   }
 

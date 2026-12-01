@@ -1,7 +1,9 @@
 import MLKitMarkdownTranslator
 
-#if canImport(MLKit)
-  import MLKit
+import protocol MLKitMarkdownTranslator.ModelManager
+
+#if !SWIFT_PACKAGE
+  import MLKitTranslate
 #endif
 
 public final class MLKitTranslationEngine: TranslationEngine {
@@ -40,15 +42,19 @@ public final class MLKitTranslationEngine: TranslationEngine {
     }
   }
 
-  internal func translatorCacheCount() async -> Int {
-    await translatorCache.count()
-  }
+  #if SWIFT_PACKAGE
+    internal func translatorCacheCount() async -> Int {
+      await translatorCache.count()
+    }
+  #endif
 
   private func translateInternal(source: String, options: MarkdownTranslationOptions) async throws
     -> TranslationResult
   {
     let pair = try normalizedPair(from: options)
-    await translatorCache.register(pair)
+    #if SWIFT_PACKAGE
+      await translatorCache.register(pair)
+    #endif
 
     if pair.source == pair.target {
       return shortCircuitResult(source: source)
@@ -58,10 +64,10 @@ public final class MLKitTranslationEngine: TranslationEngine {
       throw MLKitAdapterError.modelNotDownloaded(pair: pair)
     }
 
-    #if canImport(MLKit)
-      let translatedText = try await translateWithMLKit(source: source, pair: pair)
-    #else
+    #if SWIFT_PACKAGE
       let translatedText = "[mlkit-adapter-stub \(pair.source)->\(pair.target)]\n\(source)"
+    #else
+      let translatedText = try await translateWithMLKit(source: source, pair: pair)
     #endif
     let timing = TranslationTimingReport(processingDuration: 0, processingMode: .astTokenStream)
 
@@ -88,20 +94,11 @@ public final class MLKitTranslationEngine: TranslationEngine {
     try normalizer.normalizedPair(options: options)
   }
 
-  #if canImport(MLKit)
+  #if !SWIFT_PACKAGE
     private func translateWithMLKit(source: String, pair: NormalizedLanguagePair) async throws
       -> String
     {
-      guard let sourceLanguage = TranslateLanguage.fromLanguageTag(pair.source) else {
-        throw MLKitAdapterError.invalidLanguageTag(tag: pair.source)
-      }
-      guard let targetLanguage = TranslateLanguage.fromLanguageTag(pair.target) else {
-        throw MLKitAdapterError.invalidLanguageTag(tag: pair.target)
-      }
-
-      let options = TranslatorOptions(
-        sourceLanguage: sourceLanguage, targetLanguage: targetLanguage)
-      let translator = Translator.translator(options: options)
+      let translator = try await translatorCache.translator(for: pair)
 
       return try await withCheckedThrowingContinuation { continuation in
         translator.translate(source) { translatedText, error in
@@ -121,13 +118,41 @@ public final class MLKitTranslationEngine: TranslationEngine {
 }
 
 private actor TranslatorCache {
-  private var pairs: Set<NormalizedLanguagePair> = []
+  #if SWIFT_PACKAGE
+    private var pairs: Set<NormalizedLanguagePair> = []
 
-  func register(_ pair: NormalizedLanguagePair) {
-    pairs.insert(pair)
-  }
+    func register(_ pair: NormalizedLanguagePair) {
+      pairs.insert(pair)
+    }
 
-  func count() -> Int {
-    pairs.count
-  }
+    func count() -> Int {
+      pairs.count
+    }
+  #else
+    private var cached: (pair: NormalizedLanguagePair, translator: Translator)?
+
+    func translator(for pair: NormalizedLanguagePair) throws -> Translator {
+      if let cached, cached.pair == pair {
+        return cached.translator
+      }
+      guard let source = nativeTranslateLanguage(pair.source) else {
+        throw MLKitAdapterError.invalidLanguageTag(tag: pair.source)
+      }
+      guard let target = nativeTranslateLanguage(pair.target) else {
+        throw MLKitAdapterError.invalidLanguageTag(tag: pair.target)
+      }
+      let translator = Translator.translator(
+        options: TranslatorOptions(sourceLanguage: source, targetLanguage: target))
+      cached = (pair, translator)
+      return translator
+    }
+  #endif
 }
+
+#if !SWIFT_PACKAGE
+  func nativeTranslateLanguage(_ tag: String) -> TranslateLanguage? {
+    let code = tag.split(separator: "-").first.map(String.init) ?? tag
+    let language = TranslateLanguage(rawValue: code)
+    return TranslateLanguage.allLanguages().contains(language) ? language : nil
+  }
+#endif
