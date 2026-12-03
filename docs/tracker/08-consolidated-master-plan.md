@@ -8,6 +8,8 @@ superseded_by: ../ios-completion-plan.md
 
 # 08 — Consolidated Master Plan
 
+> **Superseded.** This plan records the original port scope and release criteria. See the [iOS completion plan](../ios-completion-plan.md) for completed milestones and remaining validation.
+
 > Added after reviewing `ios-implementation-plan-qwen.md`, `ios-implementation-plan-minimax.md`, `ios-implementation-plan-minov2.md`, and `docs/tracker/00-07`.
 >
 > **Use this file as the source of truth for planning, architecture, and execution sequencing.**
@@ -97,7 +99,7 @@ All items below must be checked before Phase 1 begins.
 
 ### Tooling and operational constraints
 
-- [x] Apple toolchain baseline is selected for future Mac validation and current xtool compatibility
+- [x] Apple toolchain baseline is selected for Mac validation
 - [x] CI baseline commands are selected (`swift build`, `swift test`, sample build path)
 - [x] Model download defaults are selected (`ModelDownloadConditions`, Wi-Fi preference, user-triggered flow)
 - [x] Smoke-test language pair is selected for early validation
@@ -150,12 +152,11 @@ These are the Phase 0 decisions that were approved for implementation.
 
 ### Tooling and validation defaults
 
-- **Apple toolchain baseline**: Xcode 15.4 for future Mac validation; current Linux/device workflow uses `xtool`
+- **Apple toolchain baseline**: Xcode 15.4 for Mac validation
 - **CI baseline commands**:
   - `swift build`
   - `swift test`
   - `pod install` in `Example/`
-  - `xtool dev` for current device-build/install validation on Linux
   - `xcodebuild` validation is deferred until a Mac device is available
 - **Model download policy**: user-triggered only, Wi-Fi preferred by default, no implicit download during translate, deterministic `modelNotDownloaded` failure path
 - **Mandatory early smoke-test pair**: English → Spanish (`en` → `es`)
@@ -250,7 +251,7 @@ Phase 0 is now complete. The items below are the formal record of decisions that
 ### Operational constraints
 
 - [x] Lock iOS minimum to 15.5
-- [x] Lock Apple toolchain baseline for future Mac validation and current xtool compatibility
+- [x] Lock Apple toolchain baseline for Mac validation
 - [x] Lock model download policy defaults (`ModelDownloadConditions`, Wi-Fi preference, user-triggered download)
 
 ### Exit criteria

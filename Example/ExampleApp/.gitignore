@@ -7,8 +7,6 @@ DerivedData/
 .swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata
 .netrc
 
-/xtool
-
 # Xcode user-specific files
 *.xcuserstate
 *.xccheckout

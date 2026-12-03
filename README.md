@@ -9,7 +9,7 @@ The core translator protects Markdown syntax, links, code, structural markers, a
 - `Sources/MLKitMarkdownTranslator/` — platform-neutral core translation pipeline.
 - `Tests/MLKitMarkdownTranslatorTests/` — unit tests for preparation, chunking, reconstruction, and facade behavior.
 - `Adapter/MLKitMarkdownTranslatorMLKitAdapter/` — adapter package that connects the core package to ML Kit APIs.
-- `Example/ExampleApp/` — SwiftUI example sources for Xcode and the xtool scaffold.
+- `Example/ExampleApp/` — SwiftUI example sources for the native Xcode app.
 
 ## Features
 
@@ -97,4 +97,4 @@ git ls-files -z '*.swift' | xargs -0 swift format lint --strict
 - Keep core translation logic platform-neutral where possible.
 - Put iOS/UI-specific code in `Example/ExampleApp/` or adapter-specific targets.
 - Prefer focused tests when changing tokenizer, chunking, preprocessing, fallback protection, or reconstruction logic.
-- Do not commit generated artifacts such as `.build/`, `xtool/`, derived data, or packaged apps.
+- Do not commit generated artifacts such as `.build/`, derived data, or packaged apps.

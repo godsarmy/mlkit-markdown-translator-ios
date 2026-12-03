@@ -16,7 +16,7 @@ Guidance for AI coding agents working in this repository.
 - Preserve Markdown structure during translation. Do not translate protected syntax, links, code, tokens, or structural markers unless tests explicitly require it.
 - Prefer small, focused changes with tests when modifying tokenizer, chunking, preprocessing, or reconstruction logic.
 - Do not add network-dependent tests.
-- Do not commit generated build artifacts such as `.build/`, `xtool/`, derived data, or packaged apps.
+- Do not commit generated build artifacts such as `.build/`, derived data, or packaged apps.
 
 ## Formatting
 

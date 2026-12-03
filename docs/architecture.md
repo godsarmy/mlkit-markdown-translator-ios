@@ -8,7 +8,7 @@ description: Swift core, model adapter, and example integration.
 
 The Swift package defines the async translator facade, options, results, and the `TranslationEngine` and `ModelManager` protocols. The facade prepares Markdown, translates the text chunks, retries damaged marker streams per token, and reconstructs the document from its original protected and structural segments. Explain mode reports the locally prepared Markdown, tokens, chunks, and fallback protection.
 
-The native Xcode example compiles the shared adapter sources in the application's CocoaPods target and links the core as a local Swift package. The target imports `MLKitTranslate` and `MLKitCommon`. It checks both selected languages for readiness, uses ML Kit's pair download API, deletes the selected non-English model, and keeps the most recently used native translator. English is built into the SDK. The adapter's SwiftPM configuration uses deterministic fixtures for offline tests and the xtool scaffold.
+The native Xcode example compiles the shared adapter sources in the application's CocoaPods target and links the core as a local Swift package. The target imports `MLKitTranslate` and `MLKitCommon`. It checks both selected languages for readiness, uses ML Kit's pair download API, deletes the selected non-English model, and keeps the most recently used native translator. English is built into the SDK. The adapter's SwiftPM configuration uses deterministic fixtures for offline tests.
 
 ## Public API
 

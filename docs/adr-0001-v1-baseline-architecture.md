@@ -8,6 +8,8 @@ superseded_by: architecture.md
 
 # ADR-0001 — v1 Baseline Architecture and Delivery Decisions
 
+> **Superseded.** This record captures the original iOS port decisions. See the [current architecture](architecture.md) and [native Xcode setup](example-app.md) for maintained guidance.
+
 - Status: Approved baseline
 - Date: 2026-04-02
 
@@ -43,7 +45,7 @@ For v1, the project will use the following baseline decisions:
 3. **Platform baseline**
    - Minimum deployment target: iOS 15.5.
    - Apple toolchain compatibility baseline: Xcode 15.4.
-   - Current Linux/device validation path uses `xtool`; `xcodebuild` validation is deferred until a Mac device is available.
+   - At this stage, `xcodebuild` validation was deferred until a Mac was available.
 
 4. **Parity scope**
    - Must-match:
@@ -73,7 +75,6 @@ For v1, the project will use the following baseline decisions:
      - `swift build`
      - `swift test`
      - `pod install` in `Example/`
-     - `xtool dev` for current Linux-to-device validation
      - `xcodebuild`-based validation is deferred until a Mac device is available
    - Model download policy:
      - user-triggered only

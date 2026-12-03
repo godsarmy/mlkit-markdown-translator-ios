@@ -11,6 +11,20 @@ tags:
 
 # iOS completion plan
 
+## Remaining validation
+
+- Run the larger `full-markdown.md` corpus and record timing and structure preservation.
+- Repeat translation on the physical device in airplane mode after the required model is downloaded.
+- Check the iPad layout and rendered preview on a physical device. The [comparison scrolling record](validation.md#2026-12-01-comparison-scrolling) covers the simulator harness.
+
+## Completed milestones
+
+- Recovered the core test baseline. A test continuation now echoes the complete translation payload, Swift Markdown ranges use their exclusive upper bound, and token recovery maps only translatable IDs.
+- Built the native example with the pinned CocoaPods SDK and loaded the shared SwiftUI sources and bundled resources.
+- Passed the Android table fixture through the recovery path. The [Android comparison](android-parity.md) records remaining functional differences.
+- Linked setup, architecture, parity, and [validation](validation.md) from the OKF index and preserved the original trackers as historical records.
+- Verified model download, real English-to-Spanish output, structural preservation on the tested samples, and model deletion in the [iPhone 16 smoke test](validation.md#iphone-16-smoke-test).
+
 ## Initial gaps
 
 | Area | Evidence at the start of the port | Initial completion gap |
@@ -20,7 +34,7 @@ tags:
 | iOS app | SwiftUI screens, bundled samples, and adapter-factory wiring exist. The Podfile names an app target, but Git contains no Xcode project or workspace. | Add a reproducible Xcode build that links ML Kit into the target compiling the adapter. Verify app launch, sample resource loading, real translation, and model management. |
 | Documentation | The existing tracker has unchecked items for features with source code. | Reconcile planned, implemented, and verified behavior in OKF, with setup instructions and validation evidence. |
 
-## Implementation sequence
+## Original implementation sequence
 
 1. **Record the baseline.** Audit the Android API, architecture, tests, and sample app against Swift. Compare the shared Markdown samples and build a parity table. Use Android as a behavioral reference and retain Swift async/await and native iOS UI conventions. Run the core and adapter host suites and capture failures before changing code.
 2. **Build the native example.** Create a version-controlled Xcode project and shared scheme using the existing SwiftUI sources and resources. Wire CocoaPods into the adapter compilation target and keep the core package platform-neutral. Verify the pinned SDK's deployment target and supported architectures with the installed Xcode. Preserve sample lookup for SwiftPM and Xcode builds. Make a missing production backend surface an explicit error.
@@ -35,17 +49,3 @@ tags:
 - Core and adapter host tests pass offline. Native smoke results identify the SDK version, device or simulator, and any unverified cases.
 - A large bundled sample completes without corrupting structure, with timing recorded.
 - The OKF index links to the maintained plan, setup instructions, known gaps, and validation results.
-
-## Implementation progress
-
-- Baseline recovered. A test continuation now echoes the complete translation payload, Swift Markdown ranges use their exclusive upper bound, and token recovery maps only translatable IDs.
-- Native example builds with the pinned CocoaPods SDK and loads the shared SwiftUI sources and bundled resources.
-- The Android table fixture passes through the recovery path. The [Android comparison](android-parity.md) records remaining functional differences.
-- Setup, architecture, parity, and [validation](validation.md) are linked from the OKF index. The original trackers remain available as historical records.
-- The iPhone 16 smoke run verified model download, real English-to-Spanish output, structural preservation on the tested samples, and deletion. The [validation record](validation.md#iphone-16-smoke-test) lists the remaining manual checks.
-
-## Remaining validation
-
-- Run the larger `full-markdown.md` corpus and record timing and structure preservation.
-- Repeat translation on the physical device in airplane mode after the required model is downloaded.
-- Check the iPad layout and rendered preview on a physical device. The [comparison scrolling record](validation.md#2026-12-01-comparison-scrolling) covers the simulator harness.
