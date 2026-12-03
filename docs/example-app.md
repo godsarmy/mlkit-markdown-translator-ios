@@ -31,9 +31,9 @@ Use a physical device for the native translation demo. The SDK excludes arm64 si
 ## Smoke test
 
 1. Open the translator and load `simple.md`.
-2. Open Model Management and download Spanish over Wi-Fi. English is built in.
+2. Open **Manage Language Models**, select Spanish, and tap **Download selected model** over Wi-Fi. English is built in.
 3. Select English → Spanish and translate. Check that the prose changes and the inline code, link destination, and Markdown markers survive.
-4. Open the side-by-side comparison and scroll either pane vertically. Use the up/down arrow button to switch between synchronized and independent scrolling. In rendered mode, pan long lines horizontally in either pane. Open Explain Markdown to inspect tokens and chunks.
+4. Open the side-by-side comparison and scroll either pane vertically. Use the up/down arrow button to switch between synchronized and independent scrolling. In rendered mode, pan long lines horizontally in either pane. Tap **Explain** to inspect tokens and chunks.
 5. Translate again after disabling connectivity on the device. Re-enable connectivity after the check.
 6. Delete Spanish and verify that the app refreshes its downloaded-language list.
 7. Load `full-markdown.md`, download Spanish if needed, and record elapsed time and whether the result preserves the document structure.

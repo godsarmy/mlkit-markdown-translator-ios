@@ -7,7 +7,8 @@ Guidance for AI coding agents working in this repository.
 - `Sources/MLKitMarkdownTranslator/` contains the core Swift package for translating Markdown while preserving structure.
 - `Tests/MLKitMarkdownTranslatorTests/` contains unit tests for tokenization, chunking, reconstruction, and facade behavior.
 - `Adapter/MLKitMarkdownTranslatorMLKitAdapter/` contains the ML Kit adapter package.
-- `Example/ExampleApp/` contains the SwiftPM/xtool iOS example app.
+- `Example/ExampleApp/` contains the SwiftUI example app. The native target builds from `Example/ExampleApp.xcworkspace`.
+- [The documentation index](docs/index.md) links to current setup, architecture, plans, and validation.
 
 ## Development rules
 
@@ -35,15 +36,7 @@ Core package tests:
 swift test
 ```
 
-Example app build/deploy with xtool must be run from the example app directory because `xtool.yml` lives in `Example/ExampleApp/`:
-
-```bash
-cd Example/ExampleApp
-xtool dev run --configuration debug --all
-```
-
-Do not run `xtool dev` from the repository root; it will not find the example app configuration.
-When using automation tools, set the command working directory to `/home/godsarmy/github/mlkit-markdown-translator-ios/Example/ExampleApp` instead of prefixing the command from the repo root.
+Use the [native Xcode setup and device smoke test](docs/example-app.md) to build and validate the example app.
 
 ## Commit guidance
 

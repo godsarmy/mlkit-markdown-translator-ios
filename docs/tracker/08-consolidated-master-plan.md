@@ -3,6 +3,7 @@ type: Playbook
 title: "08 \u2014 Consolidated Master Plan"
 description: Historical planning checklist for the initial iOS port.
 status: deprecated
+superseded_by: ../ios-completion-plan.md
 ---
 
 # 08 — Consolidated Master Plan

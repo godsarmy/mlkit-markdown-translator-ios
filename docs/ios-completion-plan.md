@@ -13,7 +13,7 @@ tags:
 
 ## Initial gaps
 
-| Area | Current evidence | Completion gap |
+| Area | Evidence at the start of the port | Initial completion gap |
 | --- | --- | --- |
 | Swift core | The facade, Markdown pipeline, and test suite exist. | Compare behavior with Android's API and fixtures, including protected syntax, chunk recovery, diagnostics, timing, and RTL output. Record intentional platform differences. |
 | ML Kit adapter | The package has no ML Kit dependency. Its conditional fallback returns stub text and tracks readiness in memory. The native branch tracks model readiness using only the target language and records language pairs without caching native translators. | Compile the native branch against the actual SDK. Verify model requirements for both languages, cache native translators if needed, and define behavior when translation, download, deletion, and close overlap. |
@@ -43,3 +43,9 @@ tags:
 - The Android table fixture passes through the recovery path. The [Android comparison](android-parity.md) records remaining functional differences.
 - Setup, architecture, parity, and [validation](validation.md) are linked from the OKF index. The original trackers remain available as historical records.
 - The iPhone 16 smoke run verified model download, real English-to-Spanish output, structural preservation on the tested samples, and deletion. The [validation record](validation.md#iphone-16-smoke-test) lists the remaining manual checks.
+
+## Remaining validation
+
+- Run the larger `full-markdown.md` corpus and record timing and structure preservation.
+- Repeat translation on the physical device in airplane mode after the required model is downloaded.
+- Check the iPad layout and rendered preview on a physical device. The [comparison scrolling record](validation.md#2026-12-01-comparison-scrolling) covers the simulator harness.
