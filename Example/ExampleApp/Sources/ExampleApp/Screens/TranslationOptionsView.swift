@@ -5,7 +5,7 @@ struct TranslationOptionsView: View {
 
   var body: some View {
     Form {
-      Section("Advanced parameters") {
+      Section {
         Toggle("Preserve newlines", isOn: $appState.preserveNewlines)
         Toggle("Preserve list prefixes", isOn: $appState.preserveListPrefixes)
         Toggle("Preserve blockquotes", isOn: $appState.preserveBlockquotes)
